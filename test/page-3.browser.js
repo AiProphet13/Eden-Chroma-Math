@@ -6,7 +6,7 @@ const at = (cv, side, x, y) => { const r = cv.getBoundingClientRect(), dpr = dev
 const mouse = (cv, side, x, y, ...kinds) => { for (const k of kinds) cv.dispatchEvent(new PointerEvent(k, at(cv, side, x, y))); };
 if ($('intro').open) $('introSkip').click(); Element.prototype.setPointerCapture = () => {};      // made-up pointers cannot be captured
 
-is('modules', [CM.check().modules, CM.check().problems], [19, []]);
+is('modules', [CM.check().modules, CM.check().problems], [20, []]);
 // ---- spiral
 CM.shell.go('spiral'); is('the formula bar is there on the spiral', hid('rulebar'), false); press('spiralSights', 'Primes'); $('spiralSize').value = '401'; $('spiralSize').dispatchEvent(new Event('change')); is('says it is still working', /Working out the rest/.test($('spiralSay').textContent) || CM.spiral.have === 401 * 401, true);
 took.fillMs = await until(() => CM.spiral.have === 401 * 401); const prime = (v) => { if (v < 2) return 0; for (let q = 2; q * q <= v; q += 1) if (v % q === 0) return 0; return 1; }; let wrong = 0; for (let i = 0; i < 160801; i += 1) { const [x, y] = CM.spiral.at(i); if (CM.spiral.cells[(200 - y) * 401 + 200 + x] !== prime(i + 1)) wrong += 1; } is('all 160,801 cells are right', wrong, 0);

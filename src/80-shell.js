@@ -49,7 +49,7 @@ CM.shell = (() => {
   }
   function openCode(text) {
     const r = CM.share.decode(text); if (!r.ok) { complain(r.why); toast(r.why); return false; }
-    const { rule, ...rest } = r.state; Object.assign(state, rest); CM.seq.sync(); CM.seq.set(rest.ruleText, rest.startText, rest.n0, rest.preset); CM.views.syncAll(); CM.wave.sync(); CM.zoom.controls(); syncRule(); legend(); go(state.tab); CM.emit('look'); if (state.tab === 'satellite') CM.zoom.ready().then(CM.zoom.fit); return true;
+    const { rule, ...rest } = r.state, was = CM.mine.now(); Object.assign(state, rest); if (rest.palette === 'mine') CM.mine.opened(was); CM.seq.sync(); CM.seq.set(rest.ruleText, rest.startText, rest.n0, rest.preset); CM.views.syncAll(); CM.wave.sync(); CM.zoom.controls(); syncRule(); legend(); go(state.tab); CM.emit('look'); if (state.tab === 'satellite') CM.zoom.ready().then(CM.zoom.fit); if (state.palette === 'mine' && !RACK.enabled('sense.mycolors')) { state.palette = 'even'; look(); toast('My colors is turned off, so this setup is shown in Even light. Press Rack to turn it on.'); } return true;
   }
 
   /* ---------- share ---------- */
@@ -84,7 +84,7 @@ CM.shell = (() => {
   function report() { const h = CM.check(); return JSON.stringify({ schema: 'eden.chromamath-bug.v1', version: CM.VERSION, when: new Date().toISOString(), what_happened: $('bugText').value.slice(0, 5000), setup: code(), drawn_by: CM.zoom.name, check: h, browser: navigator.userAgent, window: `${innerWidth} x ${innerHeight} at ${devicePixelRatio}` }, null, 1); }
 
   function init() {
-    for (const [id, p] of Object.entries(CM.palette.PALETTES)) $('palettes').append(el('button', { type: 'button', class: 'seg', 'data-palette': id, title: p.tip, text: p.name, onclick: () => { state.palette = id; look(); } }));
+    for (const [id, p] of Object.entries(CM.palette.PALETTES)) $('palettes').append(el('button', { type: 'button', class: 'seg', 'data-palette': id, title: p.tip, text: p.name, onclick: () => { CM.mine.chosen(id, id === state.palette); state.palette = id; look(); } }));
     for (const [id, p] of Object.entries(CM.rule.PRESETS)) $('preset').append(el('option', { value: id, text: p.name }));
     const tabs = [...document.querySelectorAll('[data-tab]')]; tabs.forEach((b) => { b.addEventListener('click', () => go(b.dataset.tab)); b.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; const live = tabs.filter((x) => !x.classList.contains('hidden')), n = live[(live.indexOf(b) + d + live.length) % live.length]; n.focus(); go(n.dataset.tab); }); });
     $('btnClear').addEventListener('click', () => { state.filterDigit = null; look(); }); $('btnHide').addEventListener('click', () => { state.hideDigits = !state.hideDigits; look(); }); $('btnZero').addEventListener('click', () => { state.darkZero = CM.zeroDark() ? 2 : 1; look(); });
@@ -98,5 +98,5 @@ CM.shell = (() => {
   CM.module({ id: 'shell.page', rack: 'shell', name: 'Page and formula bar', icon: '▤', locked: true, deps: ['math.rule', 'math.share', 'sense.palette', 'views.sequence'], what: 'Tabs, digit filter, palettes, the formula bar and the share link.', how: ['Type a rule and press Go. The line under it says how the page read your rule.', 'You can paste a share code into the formula bar too.'], health: () => { const ids = ['rule', 'preset', 'legend', 'palettes', 'dlgShare', 'dlgRack', 'dlgHelp', 'dlgBug', 'intro', 'satStage'], gone = ids.filter((i) => !$(i)); return { ok: !gone.length && $('legend').childElementCount === 10, msg: gone.length ? `missing: ${gone.join(', ')}` : 'every control is in place' }; } });
   CM.module({ id: 'shell.rack', rack: 'shell', name: 'Rack panel', icon: '☰', locked: true, what: 'Shows every module of this page, checks each one, and turns the optional ones off or on.', health: () => ({ ok: RACK.count() === CM.defs.size && CM.ultra.list().length === 4, msg: `${RACK.count()} modules in both racks` }) });
   CM.module({ id: 'shell.help', rack: 'shell', name: 'Help and bug report', icon: '?', locked: true, what: 'Explains each module, and writes a bug report file on your computer. Nothing is sent anywhere.', health: () => ({ ok: !!(window.EdenHelp && window.EdenHelp.contract && window.EdenHelp.contract.id === 'eden.help.v1'), msg: 'the EDEN Help module is loaded' }) });
-  return { init, toast, syncRule, legend, openCode, go, feed, report, scan, manifest };
+  return { init, toast, look, syncRule, legend, openCode, go, feed, report, scan, manifest };
 })();

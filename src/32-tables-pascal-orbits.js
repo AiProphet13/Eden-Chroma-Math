@@ -13,14 +13,14 @@
   CM.views.squares = (cv, side, cells) => {
     const r = cv.parentElement.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return null; const dpr = window.devicePixelRatio || 1, w = Math.floor(r.width * dpr), h = Math.floor(r.height * dpr);
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h);
-    const s = Math.max(1, Math.floor(Math.min(w, h) / side)), ox = Math.floor((w - s * side) / 2), oy = Math.floor((h - s * side) / 2), small = el('canvas'); small.width = small.height = side;
+    const m = Math.min(w, h), s = m >= side ? Math.floor(m / side) : m / side, ox = Math.floor((w - s * side) / 2), oy = Math.floor((h - s * side) / 2), small = el('canvas'); small.width = small.height = side;
     const im = new ImageData(side, side), look = [...Array(10).keys()].map((d) => { const v = parseInt(CM.palette.style(d).bg.slice(1), 16); return [v >> 16, (v >> 8) & 255, v & 255, CM.dimmed(d) ? 34 : 255]; });
     for (let i = 0; i < cells.length; i += 1) if (cells[i] < 10) im.data.set(look[cells[i]], i * 4);
-    small.getContext('2d').putImageData(im, 0, 0); c.imageSmoothingEnabled = false; c.drawImage(small, ox, oy, s * side, s * side);
+    small.getContext('2d').putImageData(im, 0, 0); c.imageSmoothingEnabled = s < 1; c.imageSmoothingQuality = 'high'; c.drawImage(small, ox, oy, s * side, s * side);
     if (s >= 6) { const gap = Math.max(1, Math.round(s / 14)); for (let i = 0; i <= side; i += 1) { c.clearRect(ox + i * s - gap + 1, oy, gap, s * side); c.clearRect(ox, oy + i * s - gap + 1, s * side, gap); } }
     if (!state.hideDigits && s / dpr >= 15) { c.font = `700 ${Math.floor(s * 0.55)}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; for (let i = 0; i < cells.length; i += 1) { const d = cells[i]; if (d < 10) { const dim = CM.dimmed(d); c.globalAlpha = dim ? 0.3 : 1; c.fillStyle = dim ? '#94a3b8' : CM.palette.style(d).text; c.fillText(String(d), ox + ((i % side) + 0.5) * s, oy + (Math.floor(i / side) + 0.54) * s); } } c.globalAlpha = 1; }
     const frame = (x, y) => { const g = Math.max(2, Math.round(2 * dpr)), a = ox + x * s - g, b = oy + y * s - g, k = s + 2 * g; c.lineWidth = g; c.strokeStyle = '#000'; c.strokeRect(a - g, b - g, k + 2 * g, k + 2 * g); c.strokeStyle = '#fff'; c.strokeRect(a, b, k, k); };
-    return { across: Math.min(side, Math.floor(Math.min(w, h) / s)), frame, hit(e) { const x = Math.floor((e.offsetX * dpr - ox) / s), y = Math.floor((e.offsetY * dpr - oy) / s); return x >= 0 && y >= 0 && x < side && y < side ? { x, y } : null; } };
+    return { frame, hit(e) { const x = Math.floor((e.offsetX * dpr - ox) / s), y = Math.floor((e.offsetY * dpr - oy) / s); return x >= 0 && y >= 0 && x < side && y < side ? { x, y } : null; } };
   };
 
   /* ---------- tables ---------- */
@@ -97,7 +97,7 @@
   function hop() { walker = f(walker); if (inLoop.has(walker) && beatAt < 0) beatAt = walker; CM.emit('beat', { digit: walker % 10, strong: walker === beatAt, loop: walker }); }
   function ring() {
     const { c, W, H } = fitCanvas($('orbitCanvas')); if (W < 2) return; c.clearRect(0, 0, W, H);
-    const N = state.orbitN, cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.39; nodeR = N > 22 ? 12 : N > 14 ? 15 : 19;
+    const N = state.orbitN, cx = W / 2, cy = H / 2, small = Math.min(W, H); nodeR = N > 22 ? 12 : N > 14 ? 15 : 19; const R = Math.min(small * 0.39, small / 2 - nodeR * 2.2 - 6);      // room for the loop of a trap outside the ring
     pts = [...Array(N).keys()].map((i) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / N; return { a, x: cx + R * Math.cos(a), y: cy + R * Math.sin(a) }; });
     c.strokeStyle = 'rgba(148,163,184,0.12)'; c.lineWidth = 1.5; c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.stroke();
     const e = CM.calm() ? 0.5 : t;

@@ -100,7 +100,7 @@ CM.seq = (() => {
     row.append(box); row.addEventListener('mouseenter', () => { $('seqReadout').textContent = `${label(i)} = ${short(v)}`; }); grid.append(row);
   }
   function render() {
-    const out = $('seqOutput'), full = state.seqMode === 'full', key = [job, state.seqMode, state.wrapWidth, state.palette, state.hideDigits, state.filterDigit, CM.zeroDark(), out.clientWidth].join('|');
+    const out = $('seqOutput'), full = state.seqMode === 'full', key = [job, state.seqMode, state.wrapWidth, CM.palette.stamp(), state.hideDigits, state.filterDigit, CM.zeroDark(), out.clientWidth].join('|');
     state.seqShown = Math.min(state.seqShown, most());
     if (key !== builtFor || !grid || grid.childElementCount > state.seqShown) {
       builtFor = key; out.textContent = ''; grid = el('div', { class: full ? 'numlist' : 'wrapgrid' });

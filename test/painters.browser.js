@@ -5,6 +5,7 @@ window.comparePainters = async function comparePainters(names = ['WebGPU', 'WebG
   if (S.tab !== 'satellite') CM.views.go('satellite'); await Z.ready(); await new Promise((r) => setTimeout(r, 500));      // the painters start with this tab
   const P = CM.rule.PRESETS, rule = async (id, f, s, n0) => { const p = id ? P[id] : { f, s, n0 }; CM.seq.set(p.f, p.s, p.n0, id || 'custom'); CM.seq.million(); for (let i = 0; i < 400 && !CM.seq.recipe; i += 1) await new Promise((r) => setTimeout(r, 25)); };
   const at = (x, y, c) => () => { Object.assign(Z.view, { x, y, c }); };
+  const mid = (c) => () => { const W = Z.world(); Object.assign(Z.view, { x: (W.x0 + W.x1) / 2 - (w * c) / 2, y: W.rows / 2 - (h * c) / 2, c }); };
   const views = [
     ['3^n, bubbles', async () => { await rule('pow3'); S.satSource = 0; S.satWidth = 64; S.satCells = 0; }, at(-0.7, -0.3, 0.07)],
     ['3^n, far out', async () => { S.satWidth = 1022; }, at(3.21, 400.7, 5.37)],
@@ -21,14 +22,20 @@ window.comparePainters = async function comparePainters(names = ['WebGPU', 'WebG
     ['pyramid mod 6, bubbles deep down', async () => { S.pascalMod = 6; }, at(3 ** 19 - (3 ** 19 + 3 ** 18) / 2 - 7.2, 3 ** 19 + 3 ** 18 - 0.6, 0.09)],
     ['times table', async () => { S.satSource = 2; S.satCells = 1; }, at(33.3, 71.8, 3.3)],
     ['plus table, far corner', async () => { S.satSource = 3; S.satCells = 2; }, at(65500.5, 65480.2, 0.7)],
+    // ---- from very far away: every shortcut, and down to a speck. mid = the middle of the whole picture, at c cells per pixel
+    ...[2, 3, 4, 5, 6, 7, 8, 9, 10].flatMap((m) => [['whole, 65,536 rows', 1, 620], ['2 billion rows, whole', 2, 2e7], ['2 billion rows, a speck', 2, 1.4e8]].map(([what, cells, c]) => [`pyramid mod ${m}, ${what}`, async () => { S.filterDigit = null; S.satSource = 1; S.satCells = cells; S.pascalMod = m; }, mid(c)])),
+    ...[2, 4, 7, 8, 9, 10].map((m) => [`pyramid mod ${m}, top of 2 billion rows, 3,000 cells to a pixel`, async () => { S.satCells = 2; S.pascalMod = m; }, at(-240000.3, -9000.7, 3000)]),
+    ['pyramid mod 7, 4,096 rows, all of it, every cell', async () => { S.satCells = 0; S.pascalMod = 7; }, mid(23)], ['pyramid mod 10, 4,096 rows, 41 cells to a pixel', async () => { S.pascalMod = 10; }, mid(41)], ['pyramid mod 7, 4,096 rows, a speck', async () => { S.pascalMod = 7; }, mid(341)], ['pyramid mod 7, only the digit 3, far out', async () => { S.filterDigit = 3; S.satCells = 1; }, mid(620)],
+    ['times table, 65,536 wide, whole', async () => { S.filterDigit = null; S.satSource = 2; S.satCells = 2; }, mid(700), 4], ['times table, 13.3 cells to a pixel', async () => {}, at(-31.4, -18.2, 13.3)], ['plus table, far corner, 9 cells to a pixel', async () => { S.satSource = 3; }, at(65536 - 900.5, 65536 - 700.25, 9)],
+    ['Fibonacci, 4 billion cells, a strip', async () => { S.satSource = 0; await rule('fib'); S.satCells = 2; S.satWidth = 4096; }, at(-640.5, 1000.5, 64)], ['Fibonacci, end of the strip', async () => {}, () => { Object.assign(Z.view, { x: -640.5, y: Z.world().rows - 3000.5, c: 64 }); }], ['3^n, 16 million cells, whole strip', async () => { await rule('pow3'); S.satCells = 1; S.satWidth = 1000; }, mid(170)],
   ];
   for (const name of names) {
     const got = await Z.use(name); if (got !== name) { out.push(`${name}: not available here (${got})`); continue; }
     for (let i = 0; i < views.length; i += 1) {
-      const [label, setup, move] = views[i]; await setup(); Z.draw(); move();
+      const [label, setup, move, few = 6] = views[i]; await setup(); Z.draw(); move();
       const T = Z.pixels(w, h), G = await Z.engine.read(w, h); let most = 0, bad = 0, plain = new Set();
       for (let k = 0; k < T.length; k += 4) { let m = 0; for (let q = 0; q < 3; q += 1) m = Math.max(m, Math.abs(T[k + q] - G[k + q])); most = Math.max(most, m); if (m > 2) bad += 1; plain.add((T[k] << 16) | (T[k + 1] << 8) | T[k + 2]); }
-      out.push(`${bad ? 'DIFF' : plain.size < 6 ? 'EMPTY' : 'same'}  ${name}  ${label}: largest difference ${most}, pixels off by more than 2: ${bad} of ${w * h}, colors in view ${plain.size}`);
+      out.push(`${bad ? 'DIFF' : plain.size < few ? 'EMPTY' : 'same'}  ${name}  ${label}: largest difference ${most}, pixels off by more than 2: ${bad} of ${w * h}, colors in view ${plain.size}`);
     }
   }
   Object.assign(S, keep); await Z.use('WebGPU'); CM.views.go(keep.tab); return out;

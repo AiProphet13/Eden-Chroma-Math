@@ -57,3 +57,13 @@ test('recipe cells and pyramid deep rows', () => {
 });
 test('resonance', () => { const sp = (f, s, n0, L = 256, N = 4096) => S.spikes(S.spectrum(dig(f, s, n0, N).digits, L)); console.log('ismask', JSON.stringify(sp('isprime(n)', '', 1))); console.log('primes', JSON.stringify(sp('prime(n)', '', 1))); console.log('fib', JSON.stringify(sp('x+p', '0,1', 0))); console.log('sq', JSON.stringify(sp('n^2', '', 1))); });
 test('speed of a million terms', () => { for (const [f, s, n0] of [['x+n^2', '1', 0], ['prime(n)', '', 1], ['isprime(n)', '', 1], ['(1103515245*x + 12345) % 2147483648', '42', 0], ['digsum(n)', '', 0], ['2^n - 1', '', 0], ['x%2==0 ? x/2 : 3x+1', '27', 0]]) { const t = performance.now(), r = dig(f, s, n0, 1048576); console.log(f, r.count, r.stop, r.cycle && `mu ${r.cycle.mu} lam ${r.cycle.lam}`, Math.round(performance.now() - t) + ' ms'); } });
+
+test('whole blocks of the pyramid: the table for a block is what you get by counting its cells one by one', () => {
+  const R = CM.recipe; let seed = 11, blocks = 0; const rnd = (n) => { seed = (seed * 48271) % 2147483647; return seed % n; };
+  for (const M of [2, 3, 4, 5, 6, 7, 8, 9, 10]) for (const c of R.plan(M).parts) for (let J = c.q - 1; c.p ** J <= 64; J += 1) for (let t = 0; t < 14; t += 1) {
+    const s = c.p ** J, N = rnd(t % 2 ? 500 : Math.floor(2e9 / s)); let K = 0, place = 1, n = N; while (n) { K += rnd((n % c.p) + 1) * place; place *= c.p; n = Math.floor(n / c.p); } if (t % 5 === 0) K = N; if (t % 7 === 0) K = rnd(N + 1);
+    const want = new Float64Array(c.P), got = R.block(c, J, N, K); for (let a = 0; a < s; a += 1) for (let b = 0; b < s; b += 1) { const v = R.pascal(N * s + a, K * s + b, c.P); if (v > 0) want[v] += 1; }
+    for (let v = 1; v < c.P; v += 1) A.ok(Math.abs(want[v] / s / s - got[v]) < 1e-12, `mod ${c.P}, blocks of ${s}, block ${N}, ${K}, remainder ${v}`); blocks += 1;
+  }
+  A.ok(blocks > 500);
+});

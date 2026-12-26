@@ -5,7 +5,7 @@
    Neither rack is changed; both are carried byte for byte. */
 const CM = (() => {
   'use strict';
-  const VERSION = '2.1.0';
+  const VERSION = '2.2.0';
   const subs = Object.create(null);
   const problems = [];
   const report = (where, e) => {
@@ -91,6 +91,7 @@ const CM = (() => {
 
   const state = {
     tab: 'sequence', palette: 'even', hideDigits: false, filterDigit: null, darkZero: 0,      // darkZero: 0 = the page decides, 1 = on, 2 = off
+    myMode: 'wheel', myHue: 20, myPicks: null,                                                // My colors: the wheel (color of 0, in degrees) or ten picked colors
     preset: 'pow3', rule: null, ruleText: '3^n', startText: '1', n0: 0,
     seqMode: 'mod10', wrapWidth: 7, seqPlaying: true, seqSpeed: 6, seqShown: 0,
     tableOp: 'mul', tableMode: 'mod10', tableSize: 12,

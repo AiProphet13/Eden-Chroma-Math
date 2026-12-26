@@ -28,6 +28,14 @@
       <div class="row"><span class="cap">Show only</span><div id="legend" class="row legend"></div><button type="button" class="btn hidden" id="btnClear">Show all</button></div>
       <div class="row"><button type="button" class="btn" id="btnZero" aria-pressed="false" title="Draw the digit 0 dark so the other digits stand out">Dark zeros</button><div id="palettes" class="segs" role="group" aria-label="Palette"></div></div>
     </div>
+    <div class="row line hidden" id="myBox" role="group" aria-label="My colors">
+      <div class="segs" role="group" aria-label="Way to choose"><button type="button" class="seg" id="myWheel" aria-pressed="true">Turn the wheel</button><button type="button" class="seg" id="myEach" aria-pressed="false">Pick each one</button></div>
+      <label class="row" id="myHueBox"><span class="cap">Color of 0</span><input type="range" id="myHue" min="0" max="359" value="20"></label>
+      <div class="row legend hidden" id="myPicks"></div>
+      <p class="hint" id="mySay" role="status"></p>
+      <button type="button" class="btn" id="myUndo">Undo</button><button type="button" class="btn" id="myReset">Start again</button><button type="button" class="btn" id="myDone">Done</button>
+      <div class="row" id="myEyes"><button type="button" class="btn" id="mySafe">Make it color-blind safe</button><p class="hint" id="myBlind" role="status"></p></div>
+    </div>
   </div>
 </header>
 
@@ -84,7 +92,7 @@
       <div class="row tight sights" id="sights"><span class="cap">Things to see</span></div>
       <div id="satStage" tabindex="0" role="application" aria-label="Zoomable picture. Plus and minus zoom, arrow keys move, 0 goes to the widest view."><canvas id="satCanvas"></canvas><canvas id="satOver"></canvas></div>
       <div class="row between facts"><b id="satCount" class="mono"></b><span id="satScale" class="mono"></span><span id="satReadout" class="mono">Point at a cell to read it</span><span id="satEngine" class="hint"></span></div>
-      <p id="satBytes" class="hint"></p>
+      <p id="satBytes" class="hint"></p><p id="satWay" class="hint"></p>
       <div id="satMeter"></div>
     </div>
   </section>

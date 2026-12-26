@@ -9,7 +9,7 @@ PINS = {  # the rack parts are never edited; a changed byte stops the build
     'vendor/light-rack-v1.0-registry.js': '4ff415e62abfece5a12efd4ca6316dfdce57bd9d94bee2a69d292fc756c10864',
     'vendor/ultra-light-rack-v0.1.0.browser.js': '528815564065538a946a7e6c587a1a38a6392b445b6ca4acbad6eb95e9a5595d',
 }
-MODULES = ['00-core', '10-palette', '20-rule', '22-recipe', '24-resonance', '26-share', '30-sequence', '32-tables-pascal-orbits', '40-snap', '50-zoom', '52-spiral', '54-wave', '60-sound', '70-intro', '75-files', '80-shell', '99-boot']
+MODULES = ['00-core', '10-palette', '20-rule', '22-recipe', '24-resonance', '26-share', '30-sequence', '32-tables-pascal-orbits', '40-snap', '50-zoom', '52-spiral', '54-wave', '60-sound', '62-mycolors', '70-intro', '75-files', '80-shell', '99-boot']
 
 
 def sha(b):

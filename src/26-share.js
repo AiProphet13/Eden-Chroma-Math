@@ -42,6 +42,7 @@ CM.share = (() => {
     }
     if (EXTRA[st.tab]) for (const [k, n, get] of EXTRA[st.tab]()) w.put(get(st[k]), n);
     if (st.tab === 'ca2d') { w.put(st.waveDots.length, 8); for (const [s, c, a] of st.waveDots) { w.put(s, 14); w.put(c, 12); w.put(a, 4); } }
+    if (st.palette === 'mine') { if (st.myMode === 'each' && st.myPicks) { w.put(1, 1); for (const h of st.myPicks) w.put(parseInt(h.slice(1), 16), 24); } else { w.put(0, 1); w.put(st.myHue, 9); } }      // at the very end, so every older code still opens
     while (w.bits.length % 6) w.bits.push(0);
     let body = ''; for (let i = 0; i < w.bits.length; i += 6) body += B64[parseInt(w.bits.slice(i, i + 6).join(''), 2)];
     const c = sum(body); return `cm1.${body}${B64[c >> 6]}${B64[c & 63]}`;
@@ -73,6 +74,10 @@ CM.share = (() => {
       if (out.tab === 'ca2d') {
         out.waveDots = []; const seen = new Set(); let was = 0;
         for (let i = take(8); i > 0; i -= 1) { const s = take(14), c = take(12), a = take(4); if (s < was || s > out.waveStep || c >= CM.wave.N ** 2 || a < 1 || a >= out.waveMod || seen.has(`${s} ${c}`)) throw new Error('dots'); seen.add(`${s} ${c}`); was = s; out.waveDots.push([s, c, a]); }
+      }
+      if (out.palette === 'mine') {
+        if (take(1)) { out.myMode = 'each'; out.myPicks = [...Array(10)].map(() => `#${take(24).toString(16).padStart(6, '0')}`); }
+        else { out.myMode = 'wheel'; out.myHue = take(9); if (out.myHue > 359) throw new Error('hue'); }
       }
       if (bits.length - p >= 6 || bits.slice(p).some(Boolean)) throw new Error('tail');
       const rule = CM.rule.make(out.ruleText, out.startText, out.n0); CM.rule.runNow(rule, 4, 500);

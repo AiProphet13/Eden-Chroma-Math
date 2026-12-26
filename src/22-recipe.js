@@ -50,6 +50,42 @@ CM.recipe = (() => {
     for (let i = 0; i < e; i += 1) v = (v * c.p) % c.P;
     return top % 2 && !(c.p === 2 && c.q >= 3) ? (c.P - v) % c.P : v;
   }
+  /* Whole blocks at once, for looking from very far away. Cut the pyramid into blocks of p^J rows by p^J places. Cell (N p^J + n, K p^J + k) is a product of two
+     things: one that only the block (N, K) decides, and one that only the place inside the block decides. (For prime powers the last q - 1 digits of N and K and
+     the borrow from the lower digits link the two.) So one small table tells what is inside every block, however big: how often each remainder occurs. */
+  const units = (c) => c.U || (c.U = [...Array(c.P).keys()].filter((v) => v % c.p));
+  // which of the q * |units| kinds of upper part this is: p^e times a unit. The last number means: all zeros
+  function upper(c, n, k, borrow) {
+    const U = units(c); let a = k, b = n - k - borrow, m = n, carry = borrow, e = 0, v = 1 % c.P;
+    while (m > 0) {
+      carry = (a % c.p) + (b % c.p) + carry >= c.p ? 1 : 0; e += carry; if (e >= c.q) return c.q * U.length;
+      v = (((v * c.F[m % c.P]) % c.P) * ((c.I[a % c.P] * c.I[b % c.P]) % c.P)) % c.P; m = Math.floor(m / c.p); a = Math.floor(a / c.p); b = Math.floor(b / c.p);
+    }
+    if (e % 2 && !(c.p === 2 && c.q >= 3)) v = (c.P - v) % c.P;
+    return e * U.length + U.indexOf(v);
+  }
+  // how often each kind of lower part occurs among the p^2J places: [class of the block][borrow][kind], as fractions of the block
+  function lower(c, J) {
+    if (!c.low) c.low = [];
+    const U = units(c), f = U.length, per = c.q * f, one = c.p ** (c.q - 1), size = one * one * 2 * per;
+    if (!c.low.length) { const h = new Float64Array(size); for (let k = 0; k < one * one; k += 1) h[k * 2 * per + U.indexOf(1 % c.P)] = 1; c.low.push(h); }
+    while (c.low.length <= J) {
+      const old = c.low[c.low.length - 1], h = new Float64Array(size), flips = c.low.length - 1 >= c.q - 1 && !(c.p === 2 && c.q >= 3);
+      for (let N = 0; N < one; N += 1) for (let K = 0; K < one; K += 1) for (let out = 0; out < 2; out += 1) for (let x = 0; x < c.p; x += 1) for (let y = 0; y < c.p; y += 1) for (let inn = 0; inn < 2; inn += 1) {
+        let z = x - y - inn; if ((z < 0) !== (out === 1)) continue; z += out * c.p; const B = (((N - K - out) % one) + one) % one, from = ((((N * c.p + x) % one) * one + ((K * c.p + y) % one)) * 2 + inn) * per, to = ((N * one + K) * 2 + out) * per;
+        let g = (c.F[(N * c.p + x) % c.P] * ((c.I[(K * c.p + y) % c.P] * c.I[(B * c.p + z) % c.P]) % c.P)) % c.P; if (out && flips) g = (c.P - g) % c.P;
+        for (let e = 0; e + out < c.q; e += 1) for (let i = 0; i < f; i += 1) { const w = old[from + e * f + i]; if (w) h[to + (e + out) * f + U.indexOf((U[i] * g) % c.P)] += w / (c.p * c.p); }
+      }
+      c.low.push(h);
+    }
+    return c.low[J];
+  }
+  // what stands in block (N, K) of p^J rows and places: how often each remainder 1 .. P - 1 occurs, as fractions of the block. The rest is 0, or outside the pyramid
+  function block(c, J, N, K) {
+    const out = new Float64Array(c.P); if (K < 0 || K > N) return out; const U = units(c), f = U.length, per = c.q * f, one = c.p ** (c.q - 1), h = lower(c, J);
+    for (let bo = 0; bo < 2 && bo <= N - K; bo += 1) { const s = upper(c, N, K, bo), base = (((N % one) * one + (K % one)) * 2 + bo) * per; if (s < per) for (let i = 0; i < per; i += 1) { const e = Math.floor(s / f) + Math.floor(i / f); if (e < c.q) out[(c.p ** e * U[s % f] * U[i % f]) % c.P] += h[base + i]; } }
+    return out;
+  }
   function pascal(n, k, M) {
     if (k < 0 || k > n) return -1;
     let s = 0; for (const c of plan(M).parts) s += part(n, k, c) * c.join;
@@ -72,5 +108,5 @@ CM.recipe = (() => {
       return { ok: true, msg: 'the pyramid shortcut matches plain adding for 60 rows and every M from 2 to 10' };
     },
   });
-  return { from, at, nibbles, plan, pascal, packedBytes, MILLION, MAXCELLS };
+  return { from, at, nibbles, plan, pascal, units, upper, lower, block, packedBytes, MILLION, MAXCELLS };
 })();

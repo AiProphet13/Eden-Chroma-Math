@@ -39,9 +39,9 @@ CM.spiral = (() => {
   function draw() {
     if (state.tab !== 'spiral' || !state.rule) return;
     load(); geo = CM.views.squares($('spiralCanvas'), state.spiralSize, cells); if (!geo) return;
-    const n = state.spiralSize, all = n * n, wait = have < all && !CM.seq.recipe, see = Math.min(n, geo.across), size = `${n} × ${n}`;
+    const n = state.spiralSize, all = n * n, wait = have < all && !CM.seq.recipe, size = `${n} × ${n}`;
     const drawn = have < all ? (wait ? `Working out the rest: ${fmt(have)} of ${fmt(all)} cells so far` : `${fmt(have)} of ${fmt(all)} cells: ${why()}`) : `${size} = ${fmt(all)} cells, from the middle out`;
-    $('spiralSay').textContent = `${drawn}${see < n ? `. This window shows the middle ${see} × ${see}` : ''}.`;
+    $('spiralSay').textContent = `${drawn}.`;
     $('spiralSize').value = String(n); $('btnZero').setAttribute('aria-pressed', String(CM.zeroDark())); tell();
   }
   // written again after every change, so the readout never talks about the rule before
@@ -51,7 +51,7 @@ CM.spiral = (() => {
   }
   function read(e) { const p = geo && geo.hit(e), h = state.spiralSize >> 1; if (!p) return; const had = keys; spot = { x: p.x - h, y: h - p.y }; keys = false; if (had) draw(); else tell(); }
   function key(e) {
-    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1], Home: [0, 0] }[e.key]; if (!d || !geo || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); const far = (Math.min(state.spiralSize, geo.across) - 1) >> 1;
+    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1], Home: [0, 0] }[e.key]; if (!d || !geo || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); const far = state.spiralSize >> 1;
     if (!spot || e.key === 'Home') spot = { x: 0, y: 0 }; else if (keys) { const x = spot.x + d[0], y = spot.y + d[1]; if (Math.max(Math.abs(x), Math.abs(y)) <= far) spot = { x, y }; } keys = true; draw();
   }
   function sight(s) { state.spiralSize = s.size; state.filterDigit = null; state.darkZero = 0; CM.seq.set(s.rule, '1', s.n0, s.preset); CM.shell.syncRule(); CM.shell.legend(); draw(); CM.emit('changed'); }

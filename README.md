@@ -1,6 +1,6 @@
 # Eden ChromaMath
 
-**From The Omegai Group.** Version 2.1.0, 2026-12-26.
+**From The Omegai Group.** Version 2.2.0, 2026-12-26.
 
 Every digit from 0 to 9 gets a color. Type a rule like `3^n`, and patterns in whole numbers show up before you have read a single one.
 
@@ -18,11 +18,12 @@ The name is part of the idea: "ChromaMath" has ten letters, one for each digit. 
 |---|---|
 | Sequence | Any whole-number rule or list as colored bubbles. Drag the line length until the colors stand in columns. |
 | Snap to resonance | A strip with one bar for every line length. Yellow spikes are the lengths that make stripes. Click one and the grid snaps there. |
-| Satellite zoom | From numbered bubbles out to a million cells, and on to 4 billion cells or 2 billion pyramid rows where the rule allows it. The largest sizes are for moving through: one screen shows a few million cells at a time. Drawn by WebGPU, by WebGL2 if there is none, by the processor if there is neither. |
+| Satellite zoom | From numbered bubbles out to the whole picture, and on until it is a speck: a million cells, 4 billion cells where the rule allows it, or a pyramid of 2 billion rows (2 x 10^18 cells) seen whole. Drawn by WebGPU, by WebGL2 if there is none, by the processor if there is neither. |
 | Ulam spiral | Any rule or list wound round the middle, up to 401 x 401 cells. Buttons for the primes and for Euler's 40 primes in a row (n^2 + n + 41). |
 | 2D wave grid | Every cell becomes the sum of its four neighbors, mod m. For 2, 3, 5 and 7 the picture turns into four exact copies of itself after m steps, added together. Draw your own start with the mouse or the keyboard. |
 | Tables, sum pyramid, orbit ring | Times and plus tables, Pascal's triangle by remainder, and the path of one number round a ring. |
-| Five palettes | One where all ten digits are equally bright, so a pattern comes from the math and not from one loud color. Two are made for red-green and blue-yellow color blindness, checked with a simulation. |
+| Six palettes | One where all ten digits are equally bright, so a pattern comes from the math and not from one loud color. Two are made for red-green and blue-yellow color blindness, checked with a simulation. The sixth is **My colors**. |
+| My colors | Turn the whole wheel (you pick the color of 0, the other nine follow in order), or pick a color for each digit. The page tells you which digits look almost the same, also for people with red-green or blue-yellow color blindness, and works that out again for every change. One button makes your ten colors color-blind safe: it keeps the hues and changes how light they are. Your colors go into the share code. |
 | Sound | Each digit is a note, a low note marks each new line. Off until you press it. |
 | Formula bar and share code | Rules (`3^n`, `x^2 + 1`, `x + p`, `isprime(n)`), lists, long numbers. The whole setup, with your drawing, goes into one code you can send. |
 | Load a file | A list from a .txt, .csv or .json file. A number is taken as it stands or not at all: 3.14 never becomes 3 and 14. If something is left out, the page says so. |
@@ -38,13 +39,14 @@ The name is part of the idea: "ChromaMath" has ten letters, one for each digit. 
 - **Pyramid cells at any depth** are worked out from row and place alone (Lucas and Granville, joined with the Chinese remainder theorem), so row 2 billion costs no more memory than row 2.
 - **The wave grid jumps instead of walking.** For a prime p, p steps equal four shifted copies added up (then p x p steps, and so on), so any step up to 9,999 takes at most 27 moves. The slow way and the shortcut check each other.
 - **The spiral has no table.** Where a number stands and which number stands there both come from a short formula, checked against a walk over 641,601 cells.
-- **No false waves.** Far out, each pixel is the exact average of the cells under it.
+- **No false waves.** Far out, each pixel is the average of the cells under it, not one cell picked out of many.
+- **The whole pyramid of 2 billion rows at once.** One pixel then covers 29 trillion cells. The pyramid is made of blocks that repeat, so a small table says what is inside every block, however big. Nearly all of those cells are 0, so the other digits get more light, like a long exposure, and the page says how much.
 
 None of this mathematics is new. The Ulam spiral, the prime copies of the neighbor-sum grid and the theorems above are all known; the page puts them where you can see and touch them.
 
 ## The rack
 
-The page is built as 19 modules with a health check each. Press **Rack** to see them, check them, and turn the optional ones off.
+The page is built as 20 modules with a health check each. Press **Rack** to see them, check them, and turn the optional ones off.
 
 | Rack part | Where |
 |---|---|
@@ -70,8 +72,10 @@ In real Chrome on Windows, without a window or sound (`FILE` = the full file:///
 
 ```
 node test/chrome-file.js FILE test/page-1.browser.js,test/page-2.browser.js     26 page checks, a reload, then what was remembered
+node test/chrome-file.js FILE test/page-5.browser.js,test/page-6.browser.js     62 checks of My colors, a reload, then what was remembered
+node test/chrome-file.js FILE test/page-7.browser.js                            63 checks: zooming all the way out, and every view whole from phone to big screen
 node test/chrome-file.js FILE test/page-3.browser.js                            41 checks: spiral, wave grid, file loader
-node test/chrome-file.js FILE test/page-4.browser.js                            47 checks with real mouse, touch and key events, from 360 to 1,400 pixels wide
+node test/chrome-file.js FILE test/page-4.browser.js                            48 checks with real mouse, touch and key events, from 360 to 1,400 pixels wide
 node test/chrome-file.js FILE test/slices.browser.js                            the painter for computers without a graphics chip
 node test/chrome-file.js FILE test/notes.browser.js "" 1366 950 --autoplay-policy=no-user-gesture-required     every bubble sounds at top speed
 ```
@@ -80,9 +84,10 @@ node test/chrome-file.js FILE test/notes.browser.js "" 1366 950 --autoplay-polic
 
 ## What was checked on 2026-12-26
 
-- 45 of 45 math tests and 114 of 114 page checks, all on one Windows PC in Chrome.
-- WebGPU and WebGL2 against the processor on 29 views each, down to row 2 billion: never more than 1 of 255 apart.
-- AI reviewers looked for bugs in three rounds. One ran about 26,000 random rules: no false "Proved". Together they found more than 50 different defects, from page freezes to a file loader that cut 1,234 into 1 and 234. All of those are fixed. The last fixes were tested, but not reviewed again.
+- 49 of 49 math tests and 240 of 240 page checks, all on one Windows PC in Chrome.
+- WebGPU and WebGL2 against the processor on 72 views each, down to row 2 billion and out to a speck: never more than 1 of 255 apart.
+- The block tables of the pyramid against counting 5.9 million cells one by one: no difference. The far picture against true averages: 0.3 % of the light apart on average.
+- AI reviewers looked for bugs in five rounds. One ran about 26,000 random rules: no false "Proved". Together they found more than 60 different defects, from page freezes to a file loader that cut 1,234 into 1 and 234. All of those are fixed. The last fixes were tested, but not reviewed again.
 
 ## Limits
 
@@ -90,7 +95,10 @@ node test/chrome-file.js FILE test/notes.browser.js "" 1366 950 --autoplay-polic
 - `n^n`, and `2^(n^2)` or a factorial minus something, stop when the numbers pass about 6,000 digits. Add `% 10` and most of them go on.
 - A share code holds a list of up to about 4,000 characters and a drawing of up to 255 dots. Beyond that the page says so and makes no code.
 - A link made from a file on your computer opens only on your computer. Send the file and the code instead.
-- One screen pixel averages at most 6 x 6 cells. So the sizes above a million cells never fit on one screen, and in a low window not even all 4,096 pyramid rows do. The counter then says "x of y cells".
+- From 24 x 24 cells per pixel on (earlier for the larger pyramids), the pyramid is averaged in blocks, right to about an eighth of a pixel. Mod 6 and mod 10 are then a very close estimate, because their two primes are averaged apart. 4 billion cells of a sequence are averaged from 12 whole lines per pixel. The page says so when it does the last two.
+- On a big, sharp screen a slow graphics chip draws the pyramid and the tables half as sharp while they move, and sharp again a moment after they stop.
+- A very long thin strip (4 billion cells at a short line length) stops at 2 pixels wide, so it does not fit whole.
+- The color-blind check is a simulation of the full forms (no red, green or blue cones). Seeing no color at all is not covered. Ten nearly identical colors lose some of their strength when they are made safe.
 - The file loader reads plain lists, simple tables and JSON. It names the column it took and says what it left out, so look at that line before you trust a list.
 - In the sequence, the tables and the pyramid, reading a single cell needs a mouse or a finger.
 - Not tried: Firefox, Safari, a real phone, a screen reader. Nobody has listened to the sound.
