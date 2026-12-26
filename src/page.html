@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>Eden ChromaMath: Colored Digit Agents</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b101b'/%3E%3Ccircle cx='10' cy='10' r='5' fill='%2338bdf8'/%3E%3Ccircle cx='22' cy='10' r='5' fill='%23f472b6'/%3E%3Ccircle cx='10' cy='22' r='5' fill='%23facc15'/%3E%3Ccircle cx='22' cy='22' r='5' fill='%2334d399'/%3E%3C/svg%3E">
+<style>
+/*@@STYLE@@*/
+</style>
+</head>
+<body>
+<header>
+  <div class="wide">
+    <div class="row between">
+      <div class="brand"><div class="logo"><span>0–9</span></div><div><div class="name"><h1 aria-label="Eden ChromaMath"><span aria-hidden="true">Eden <span id="brand"></span></span></h1><span class="omegai">from The Omegai Group</span></div><p class="hint">Colored Digit Agents. See the rule before you read it.</p></div></div>
+      <div class="row">
+        <button type="button" class="btn" id="btnIntro">30-second intro</button>
+        <button type="button" class="btn" id="btnHide" aria-pressed="false">Hide digits</button>
+        <button type="button" class="btn" id="btnSound" aria-pressed="false">Sound off</button><input type="range" id="volume" class="hidden" min="0" max="100" value="60" aria-label="Volume">
+        <button type="button" class="btn" id="btnShare">Share</button>
+        <button type="button" class="btn" id="btnHelp">Help</button>
+        <button type="button" class="btn" id="btnRack">Rack</button>
+      </div>
+    </div>
+    <div class="row between line">
+      <div class="row"><span class="cap">Show only</span><div id="legend" class="row legend"></div><button type="button" class="btn hidden" id="btnClear">Show all</button></div>
+      <div class="row"><button type="button" class="btn" id="btnZero" aria-pressed="false" title="Draw the digit 0 dark so the other digits stand out">Dark zeros</button><div id="palettes" class="segs" role="group" aria-label="Palette"></div></div>
+    </div>
+  </div>
+</header>
+
+<main class="wide">
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <button type="button" role="tab" data-tab="sequence" aria-controls="tab-sequence">Sequence</button>
+    <button type="button" role="tab" data-tab="satellite" aria-controls="tab-satellite">Satellite zoom</button>
+    <button type="button" role="tab" data-tab="spiral" aria-controls="tab-spiral">Ulam spiral</button>
+    <button type="button" role="tab" data-tab="tables" aria-controls="tab-tables">Math tables</button>
+    <button type="button" role="tab" data-tab="pascal" aria-controls="tab-pascal">Sum pyramid</button>
+    <button type="button" role="tab" data-tab="ca2d" aria-controls="tab-ca2d">2D wave grid</button>
+    <button type="button" role="tab" data-tab="orbits" aria-controls="tab-orbits">Agent orbit ring</button>
+  </nav>
+
+  <section id="rulebar" class="card" aria-label="Formula">
+    <form id="ruleForm" class="row" autocomplete="off">
+      <label class="field"><span class="cap">Sequence</span><select id="preset"></select></label>
+      <label class="field grow"><span class="cap">Formula, pasted list, or share code</span><input id="rule" class="mono" spellcheck="false" placeholder="3^n   or   x^2 + 1   or   1, 4, 9, 16"></label>
+      <label class="field" id="startBox"><span class="cap">Start</span><input id="start" class="mono short" spellcheck="false" inputmode="text"></label>
+      <label class="field" id="n0Box"><span class="cap">n from</span><select id="n0"><option value="0">0</option><option value="1">1</option></select></label>
+      <button type="submit" class="btn main" id="ruleGo">Go</button>
+      <button type="button" class="btn" id="ruleFile" title="Read a list of numbers from a file on your computer">Load file</button><input type="file" id="ruleFileInput" class="hidden" accept=".txt,.csv,.tsv,.json,.log,.md,text/plain" aria-label="File with numbers">
+    </form>
+    <p id="ruleSay" class="hint" role="status"></p>
+  </section>
+
+  <section id="tab-sequence" class="view split" role="tabpanel">
+    <div class="card side">
+      <div class="segs two" role="group" aria-label="What to show"><button type="button" class="seg" id="btnLast">Last digits</button><button type="button" class="seg" id="btnFull">Whole numbers</button></div>
+      <div id="wrapBox"><div class="row between"><label for="wrapWidth">Line length</label><b id="wrapWidthVal" class="val">7</b></div><input type="range" id="wrapWidth" min="2" max="64" value="7"></div>
+      <div class="row tight"><button type="button" class="btn main grow" id="btnSeqPlay">Pause</button><button type="button" class="btn" id="btnSeqStep">+1</button><button type="button" class="btn" id="btnSeqAll">Show all</button><button type="button" class="btn" id="btnSeqReset" aria-label="Start again" title="Start again">↺</button></div>
+      <div class="row between"><label for="seqSpeed">Speed</label><input type="range" id="seqSpeed" min="1" max="10" value="6" class="grow"><span id="seqCount" class="mono hint"></span></div>
+      <div class="note"><div class="row between"><b>What repeats</b><span id="patternBadge" class="badge"></span></div><p id="patternText"></p><button type="button" class="btn main hidden" id="btnSnapWrap"></button></div>
+    </div>
+    <div class="card stage">
+      <div class="row between head"><div><h2 id="seqTitle"></h2><p id="seqSub" class="hint"></p></div><div id="seqReadout" class="readout mono">Point at a bubble</div></div>
+      <div id="seqOutput"></div>
+      <div id="seqMeter"></div>
+    </div>
+  </section>
+
+  <section id="tab-satellite" class="view hidden" role="tabpanel">
+    <div class="card">
+      <div class="row between">
+        <div class="row">
+          <label class="field"><span class="cap">Picture</span><select id="satSource"></select></label>
+          <label class="field" id="satWidthBox"><span class="cap">Line length</span><input id="satWidth" type="number" class="mono short" min="2" max="4096"></label>
+          <label class="field" id="satModBox"><span class="cap">Remainder</span><select id="satMod"></select></label>
+          <label class="field"><span class="cap">Size</span><select id="satCells"></select></label>
+          <span id="satWhy" class="hint"></span>
+        </div>
+        <div class="row tight"><button type="button" class="btn main" id="satFly">Fly out</button><button type="button" class="btn" id="satNear">Close up</button><button type="button" class="btn" id="satFit">Widest view</button><button type="button" class="btn" id="satIn" aria-label="Zoom in">+</button><button type="button" class="btn" id="satOut" aria-label="Zoom out">−</button></div>
+      </div>
+      <div class="row tight sights" id="sights"><span class="cap">Things to see</span></div>
+      <div id="satStage" tabindex="0" role="application" aria-label="Zoomable picture. Plus and minus zoom, arrow keys move, 0 goes to the widest view."><canvas id="satCanvas"></canvas><canvas id="satOver"></canvas></div>
+      <div class="row between facts"><b id="satCount" class="mono"></b><span id="satScale" class="mono"></span><span id="satReadout" class="mono">Point at a cell to read it</span><span id="satEngine" class="hint"></span></div>
+      <p id="satBytes" class="hint"></p>
+      <div id="satMeter"></div>
+    </div>
+  </section>
+
+  <section id="tab-spiral" class="view hidden" role="tabpanel">
+    <div class="card">
+      <div class="row between">
+        <div class="row"><label class="field"><span class="cap">Size</span><select id="spiralSize"></select></label></div>
+        <div id="spiralReadout" class="readout mono">Point at a cell</div>
+      </div>
+      <div class="row tight sights" id="spiralSights"><span class="cap">Things to see</span></div>
+      <div class="tall squares"><canvas id="spiralCanvas" tabindex="0" role="application" aria-label="The sequence wound round the middle in a square spiral. Arrow keys read cell by cell, Home goes to the middle."></canvas></div>
+      <p id="spiralSay" class="hint" role="status"></p>
+    </div>
+  </section>
+
+  <section id="tab-tables" class="view hidden" role="tabpanel">
+    <div class="card row between">
+      <div class="row">
+        <div class="segs" role="group" aria-label="Table"><button type="button" class="seg" id="btnTableMul">Times ×</button><button type="button" class="seg" id="btnTableAdd">Plus +</button></div>
+        <div class="segs" role="group" aria-label="Color by"><button type="button" class="seg" id="btnTableMod10">Last digit</button><button type="button" class="seg" id="btnTableRoot">Digital root</button></div>
+        <label class="row tight">Size <input type="range" id="tableSize" min="10" max="20" value="12"><b id="tableSizeVal" class="val"></b></label>
+      </div>
+      <div id="tableReadout" class="readout mono">Point at a bubble</div>
+    </div>
+    <div class="card" id="tableBox"></div>
+  </section>
+
+  <section id="tab-pascal" class="view hidden" role="tabpanel">
+    <div class="card row between">
+      <div class="row">
+        <label class="row tight">Divide by <input type="range" id="pascalMod" min="2" max="10" value="10"><b id="pascalModVal" class="val"></b></label>
+        <div class="segs" role="group" aria-label="Quick choices"><button type="button" class="seg" data-pmod="2">2</button><button type="button" class="seg" data-pmod="5">5</button><button type="button" class="seg" data-pmod="7">7</button><button type="button" class="seg" data-pmod="10">10</button></div>
+        <label class="row tight">Rows <input type="range" id="pascalRows" min="8" max="32" value="25"><b id="pascalRowsVal" class="val"></b></label>
+        <button type="button" class="btn main" id="btnPascalReplay">Build it again</button><button type="button" class="btn" id="btnPascalSat">Open in satellite zoom</button>
+      </div>
+      <div id="pascalReadout" class="readout mono"></div>
+    </div>
+    <div class="card"><div class="tall"><canvas id="pascalCanvas" role="img" aria-label="The sum pyramid, colored by remainder"></canvas></div></div>
+  </section>
+
+  <section id="tab-ca2d" class="view hidden" role="tabpanel">
+    <div class="card">
+      <div class="row between">
+        <div class="row tight">
+          <button type="button" class="btn main" id="wavePlay">Play</button><button type="button" class="btn" id="waveOne">+1 step</button><button type="button" class="btn" id="waveJump"></button><button type="button" class="btn" id="waveAgain" title="Back to step 0, with what you drew at the start">Start again</button>
+          <label class="row tight">Divide by <select id="waveMod" class="short"></select></label>
+          <span class="cap">New start</span><button type="button" class="btn" id="waveDot">One dot</button><button type="button" class="btn" id="waveEmpty">Empty</button>
+        </div>
+        <div class="row tight"><b id="waveStepNow" class="mono"></b><div id="waveReadout" class="readout mono">Click the grid to add 1</div></div>
+      </div>
+      <div class="tall squares draw"><canvas id="waveCanvas" tabindex="0" role="application" aria-label="A grid where every cell becomes the sum of its four neighbors. Arrow keys choose a cell, Space adds 1, Home goes to the middle."></canvas></div>
+      <p id="waveSay" class="hint"></p>
+    </div>
+  </section>
+
+  <section id="tab-orbits" class="view split hidden" role="tabpanel">
+    <div class="card side">
+      <div class="segs two mono" role="group" aria-label="Rule"><button type="button" class="seg" id="btnOrbitLinear">(a·x + b) mod N</button><button type="button" class="seg" id="btnOrbitQuad">(x² + b) mod N</button></div>
+      <div class="stack">
+        <div id="orbitABox"><div class="row between"><label for="orbitA">Multiply by a</label><b id="orbitAVal" class="val"></b></div><input type="range" id="orbitA" min="0" max="19"></div>
+        <div><div class="row between"><label for="orbitB">Add b</label><b id="orbitBVal" class="val"></b></div><input type="range" id="orbitB" min="0" max="19"></div>
+        <div><div class="row between"><label for="orbitN">Ring size N</label><b id="orbitNVal" class="val"></b></div><input type="range" id="orbitN" min="6" max="36"></div>
+        <div><div class="row between"><label for="orbitSpeed">Speed</label><b id="orbitSpeedVal" class="val"></b></div><input type="range" id="orbitSpeed" min="1" max="8"></div>
+      </div>
+      <div class="row between"><b>Loops and traps</b><span id="orbitBadge" class="badge"></span></div>
+      <div id="orbitList" class="stack scroll"></div>
+    </div>
+    <div class="card stage">
+      <div class="row between head"><div><h2 id="orbitTitle" class="mono"></h2><p class="hint">Every number jumps to f(x). Click a number to follow it. Turn on sound to hear its loop.</p></div><button type="button" class="btn" id="btnOrbitPause"></button></div>
+      <div class="tall"><canvas id="orbitCanvas" tabindex="0" role="application" aria-label="The ring of numbers. Arrow keys choose the number to follow."></canvas></div>
+    </div>
+  </section>
+</main>
+
+<dialog id="intro" aria-labelledby="introTitle">
+  <div class="row between"><h2 id="introTitle">Can your eyes find the rule?</h2><span id="introStep" class="hint"></span></div>
+  <p id="introAsk"></p>
+  <div class="introstage"><div id="introGrid"></div></div>
+  <div class="row"><label for="introSlider">Line length</label><input type="range" id="introSlider" min="2" max="12" class="grow"><b id="introWidthVal" class="val"></b></div>
+  <p id="introTell" aria-live="polite"></p>
+  <div class="row"><button type="button" class="btn main hidden" id="introReveal">Show me the numbers</button><button type="button" class="btn hidden" id="introNext">Try another</button><button type="button" class="btn main hidden" id="introLab">Open it in the lab</button><button type="button" class="btn" id="introSkip">Skip</button></div>
+</dialog>
+
+<dialog id="dlgShare" aria-labelledby="shareTitle">
+  <div class="row between"><h2 id="shareTitle">Share this exact setup</h2><button type="button" class="btn" data-close>Close</button></div>
+  <p id="shareSay"></p>
+  <div class="row"><input id="shareCode" class="mono grow" readonly aria-label="Share code"><button type="button" class="btn main" id="copyCode">Copy code</button></div>
+  <p id="shareSize" class="hint"></p>
+  <details id="shareLinkBox"><summary>Link</summary><div class="row"><input id="shareLink" class="mono grow" readonly aria-label="Share link"><button type="button" class="btn" id="copyLink">Copy link</button></div></details>
+</dialog>
+
+<dialog id="dlgRack" aria-labelledby="rackTitle">
+  <div class="row between"><h2 id="rackTitle">The rack</h2><div class="row tight"><button type="button" class="btn" id="rackCopy">Copy manifest</button><button type="button" class="btn" data-close>Close</button></div></div>
+  <p id="rackSay"></p><div id="rackList"></div>
+</dialog>
+
+<dialog id="dlgHelp" aria-labelledby="helpTitle">
+  <div class="row between"><h2 id="helpTitle">Help</h2><button type="button" class="btn" data-close>Close</button></div>
+  <div id="helpList" class="stack"></div>
+  <div class="row"><button type="button" class="btn" id="btnBug">Report a bug</button><button type="button" class="btn" id="helpScan">Save the page's self-scan</button></div>
+</dialog>
+
+<dialog id="dlgBug" aria-labelledby="bugTitle">
+  <div class="row between"><h2 id="bugTitle">Report a bug</h2><button type="button" class="btn" data-close>Close</button></div>
+  <label class="field"><span class="cap">What went wrong?</span><textarea id="bugText" rows="4"></textarea></label>
+  <p class="hint">This saves one file on your computer with your words, your setup code, the rack check and your browser's name. Nothing is sent.</p>
+  <button type="button" class="btn main" id="bugSave">Save the report</button>
+</dialog>
+
+<div id="toast" role="status"></div>
+<!--@@SCRIPTS@@-->
+</body>
+</html>

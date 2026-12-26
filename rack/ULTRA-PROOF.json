@@ -1,0 +1,34 @@
+{
+ "ok": true,
+ "rack_id": "eden-chromamath",
+ "rack": "eden-chromamath.ulrack.zip",
+ "rack_sha256": "252a256dc714c51dfc477eb4c5dfeb1ebf71c864bc7d7cf398309d10317e6c17",
+ "rack_bytes": 754678,
+ "root_unit_id": "rack.eden-chromamath-source.17602897bd",
+ "source_sha256": "17602897bd2446d2fc04698ed5445bdb9f311e3b2d189d8268d1deefc41b6490",
+ "modules": 52,
+ "racks": 8,
+ "leaves": 44,
+ "compatibility": "ALLOW_STRUCTURAL_RACKIFICATION",
+ "verify_v010": {
+  "verdict": "PASS",
+  "failures": []
+ },
+ "verify_independent_v020": {
+  "verdict": "PASS",
+  "failures": []
+ },
+ "restore": {
+  "same_archive": true,
+  "files": 44,
+  "staged_files": 44,
+  "mismatched_files": []
+ },
+ "authority": {
+  "auto_activation": false,
+  "input_executed": false,
+  "owner_approved": false,
+  "promotion": false,
+  "source_modified": false
+ }
+}

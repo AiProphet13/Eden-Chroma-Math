@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChromaMath: Colored Digit Agents (0–9)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            lab: {
+              bg: '#0b101b',
+              panel: '#111827',
+              card: '#161f32',
+              border: '#23304a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0b101b;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.06), transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(168, 85, 247, 0.06), transparent 40%),
+        linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+      color: #e2e8f0;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    /* Custom sleek scrollbars */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b101b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #23304a;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #33476b;
+    }
+
+    /* Digit bubble styling */
+    .digit-bubble {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 9999px;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      transition: transform 0.15s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+      user-select: none;
+    }
+    .digit-bubble.dimmed {
+      opacity: 0.16;
+      filter: grayscale(45%);
+      transform: scale(0.88);
+    }
+    .digit-bubble.highlighted {
+      transform: scale(1.1);
+      z-index: 10;
+    }
+
+    /* Range slider styling */
+    input[type="range"] {
+      accent-color: #38bdf8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-sky-500/30">
+
+  <!-- Top Header & Persistent 0-9 Legend Bar -->
+  <header class="sticky top-0 z-30 border-b border-lab-border bg-[#0b101b]/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col gap-3">
+      <!-- Row 1: Title + Global Controls -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 via-indigo-500 to-fuchsia-500 p-[1px] shadow-lg shadow-sky-500/20">
+            <div class="w-full h-full rounded-[11px] bg-lab-bg flex items-center justify-center font-mono font-bold text-sm text-sky-300">
+              0–9
+            </div>
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white leading-tight">
+              ChromaMath <span class="text-sky-400 font-normal hidden sm:inline">· Colored Digit Agents</span>
+            </h1>
+            <p class="text-xs text-slate-400">100% exact arithmetic — prove whether color alone reveals hidden math patterns</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Palette Toggle -->
+          <div class="inline-flex rounded-xl bg-lab-panel border border-lab-border p-1 text-xs">
+            <button id="btnPaletteWheel" class="px-2.5 py-1.5 rounded-lg font-medium transition-colors bg-sky-500/20 text-sky-300 border border-sky-500/30">
+              Distinct Wheel
+            </button>
+            <button id="btnPaletteParity" class="px-2.5 py-1.5 rounded-lg font-medium transition-colors text-slate-400 hover:text-white border border-transparent">
+              Parity &amp; Complement
+            </button>
+          </div>
+
+          <!-- Hide Digits (Color-Only Test) -->
+          <button id="btnHideDigits" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all bg-lab-panel border-lab-border text-slate-200 hover:border-amber-400/60 hover:text-amber-200">
+            <span id="hideDigitsDot" class="w-2.5 h-2.5 rounded-full bg-slate-500 transition-colors"></span>
+            <span>Hide Digits (Color-Only Test)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Row 2: Persistent 0-9 Interactive Legend -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-lab-border/70">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold mr-1">Digit Filter:</span>
+          <div id="legendContainer" class="flex items-center gap-1.5 sm:gap-2 flex-wrap"></div>
+          <button id="btnClearFilter" class="hidden ml-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white border border-slate-700 transition-colors">
+            Show All
+          </button>
+        </div>
+        <div id="legendHint" class="text-[11px] text-slate-400 hidden md:block">
+          Click any digit bubble to isolate its color across the active view
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 flex flex-col gap-5">
+    <!-- Navigation Tabs -->
+    <nav class="grid grid-cols-2 lg:grid-cols-4 gap-2 bg-lab-panel p-1.5 rounded-2xl border border-lab-border">
+      <button data-tab="sequence" class="tab-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all text-left flex items-center justify-between bg-sky-500/15 text-sky-300 border border-sky-500/30 shadow-sm">
+        <span>1. Sequence &amp; Wrap Grid</span>
+        <span class="text-[10px] font-mono opacity-75 hidden sm:inline">mod 10</span>
+      </button>
+      <button data-tab="tables" class="tab-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all text-left flex items-center justify-between text-slate-400 hover:text-slate-200 border border-transparent">
+        <span>2. Math Tables (+ / ×)</span>
+        <span class="text-[10px] font-mono opacity-75 hidden sm:inline">grid</span>
+      </button>
+      <button data-tab="pascal" class="tab-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all text-left flex items-center justify-between text-slate-400 hover:text-slate-200 border border-transparent">
+        <span>3. Sum Pyramid (Pascal)</span>
+        <span class="text-[10px] font-mono opacity-75 hidden sm:inline">fractal</span>
+      </button>
+      <button data-tab="orbits" class="tab-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all text-left flex items-center justify-between text-slate-400 hover:text-slate-200 border border-transparent">
+        <span>4. Agent Orbit Ring</span>
+        <span class="text-[10px] font-mono opacity-75 hidden sm:inline">loops</span>
+      </button>
+    </nav>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: SEQUENCE & WRAP GRID                                           -->
+    <!-- ===================================================================== -->
+    <section id="tab-sequence" class="tab-panel flex flex-col gap-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Controls Card -->
+        <div class="lg:col-span-4 bg-lab-panel border border-lab-border rounded-2xl p-4 flex flex-col gap-4">
+          <div>
+            <label for="seqPreset" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+              Sequence Preset
+            </label>
+            <select id="seqPreset" class="w-full bg-lab-card border border-lab-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-400">
+              <option value="pow2">Powers of 2 (2ⁿ)</option>
+              <option value="pow3" selected>Powers of 3 (3ⁿ)</option>
+              <option value="pow7">Powers of 7 (7ⁿ)</option>
+              <option value="fib">Fibonacci Sequence</option>
+              <option value="squares">Squares (n²)</option>
+              <option value="mult7">Multiples of 7</option>
+              <option value="mult9">Multiples of 9</option>
+              <option value="custom">Custom Rule: xₙ₊₁ = a·xₙ + b</option>
+            </select>
+          </div>
+
+          <!-- Custom Rule Inputs -->
+          <div id="customRuleBox" class="hidden grid grid-cols-3 gap-2 p-3 rounded-xl bg-lab-card border border-lab-border">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Start (x₀)</label>
+              <input id="customStart" type="number" value="1" class="w-full bg-lab-bg border border-lab-border rounded-lg px-2 py-1.5 text-xs font-mono text-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Mult (a)</label>
+              <input id="customA" type="number" value="3" class="w-full bg-lab-bg border border-lab-border rounded-lg px-2 py-1.5 text-xs font-mono text-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Add (b)</label>
+              <input id="customB" type="number" value="1" class="w-full bg-lab-bg border border-lab-border rounded-lg px-2 py-1.5 text-xs font-mono text-white" />
+            </div>
+          </div>
+
+          <!-- Display Mode Toggle -->
+          <div>
+            <span class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Display Mode</span>
+            <div class="grid grid-cols-2 gap-1.5 bg-lab-card p-1 rounded-xl border border-lab-border text-xs">
+              <button id="btnSeqFull" class="py-1.5 px-2 rounded-lg font-medium transition-colors text-slate-400 hover:text-white">
+                Full Numbers
+              </button>
+              <button id="btnSeqMod10" class="py-1.5 px-2 rounded-lg font-medium transition-colors bg-sky-500/20 text-sky-300 border border-sky-500/30">
+                Last Digit (Wrap Grid)
+              </button>
+            </div>
+          </div>
+
+          <!-- Wrap Width Slider (visible in mod10 mode) -->
+          <div id="wrapWidthControl" class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-300 font-medium">Line Length / Wrap Width</span>
+              <span id="wrapWidthVal" class="font-mono font-bold text-sky-300 bg-sky-500/10 px-2 py-0.5 rounded-md">4</span>
+            </div>
+            <input id="wrapWidthSlider" type="range" min="2" max="30" value="4" class="w-full" />
+            <div class="flex justify-between text-[10px] text-slate-500 font-mono">
+              <span>2</span><span>10</span><span>20</span><span>30</span>
+            </div>
+          </div>
+
+          <!-- Animation Controls -->
+          <div class="flex flex-col gap-2.5 pt-2 border-t border-lab-border">
+            <div class="flex items-center gap-2">
+              <button id="btnSeqPlay" class="flex-1 py-2 px-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs transition-colors">
+                Pause
+              </button>
+              <button id="btnSeqStep" class="py-2 px-3 rounded-xl bg-lab-card hover:bg-slate-800 border border-lab-border text-slate-200 font-medium text-xs transition-colors">
+                +1 Step
+              </button>
+              <button id="btnSeqShowAll" class="py-2 px-3 rounded-xl bg-lab-card hover:bg-slate-800 border border-lab-border text-sky-300 font-medium text-xs transition-colors">
+                Show All
+              </button>
+              <button id="btnSeqReset" class="py-2 px-2.5 rounded-xl bg-lab-card hover:bg-slate-800 border border-lab-border text-slate-400 hover:text-white text-xs transition-colors" title="Reset">
+                ↺
+              </button>
+            </div>
+            <div class="flex items-center justify-between gap-3 text-xs">
+              <span class="text-slate-400">Speed</span>
+              <input id="seqSpeedSlider" type="range" min="1" max="10" value="6" class="flex-1" />
+              <span id="seqCountLabel" class="font-mono text-slate-300 text-[11px] min-w-[64px] text-right">0 / 120</span>
+            </div>
+          </div>
+
+          <!-- Live Pattern Detector -->
+          <div class="mt-auto rounded-xl bg-sky-950/30 border border-sky-500/30 p-3.5 flex flex-col gap-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-sky-400">Live Pattern Detector</span>
+              <span id="patternBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200">Cycle: 4</span>
+            </div>
+            <p id="patternText" class="text-xs text-slate-300 leading-relaxed"></p>
+            <button id="btnSnapWrap" class="hidden self-start mt-1 text-[11px] font-semibold text-sky-300 hover:text-sky-200 underline underline-offset-2">
+              Snap Wrap Width to Cycle Length
+            </button>
+          </div>
+        </div>
+
+        <!-- Visualization Canvas/Grid Area -->
+        <div class="lg:col-span-8 bg-lab-panel border border-lab-border rounded-2xl p-4 sm:p-5 flex flex-col min-h-[460px]">
+          <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-lab-border">
+            <div>
+              <h2 id="seqStageTitle" class="text-sm font-semibold text-white">Powers of 3 (3ⁿ) — Last Digit Wrap Grid</h2>
+              <p id="seqStageSub" class="text-xs text-slate-400">Each bubble is the exact units digit. Adjust Wrap Width to align vertical color stripes.</p>
+            </div>
+            <div id="seqHoverReadout" class="text-xs font-mono text-sky-300 bg-lab-card border border-lab-border px-2.5 py-1 rounded-lg hidden sm:block">
+              Hover a bubble to inspect
+            </div>
+          </div>
+
+          <div id="seqOutput" class="flex-1 overflow-auto pr-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: MATH TABLES (+ / ×)                                            -->
+    <!-- ===================================================================== -->
+    <section id="tab-tables" class="tab-panel hidden flex flex-col gap-4">
+      <div class="bg-lab-panel border border-lab-border rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-3">
+          <!-- Op Toggle -->
+          <div class="inline-flex rounded-xl bg-lab-card border border-lab-border p-1 text-xs">
+            <button id="btnTableAdd" class="px-3 py-1.5 rounded-lg font-semibold transition-colors text-slate-400 hover:text-white">
+              Addition (+)
+            </button>
+            <button id="btnTableMul" class="px-3 py-1.5 rounded-lg font-semibold transition-colors bg-sky-500/20 text-sky-300 border border-sky-500/30">
+              Multiplication (×)
+            </button>
+          </div>
+
+          <!-- Reduction Toggle -->
+          <div class="inline-flex rounded-xl bg-lab-card border border-lab-border p-1 text-xs">
+            <button id="btnTableMod10" class="px-3 py-1.5 rounded-lg font-semibold transition-colors bg-sky-500/20 text-sky-300 border border-sky-500/30">
+              Last Digit (mod 10)
+            </button>
+            <button id="btnTableDigRoot" class="px-3 py-1.5 rounded-lg font-semibold transition-colors text-slate-400 hover:text-white">
+              Digital Root (mod 9)
+            </button>
+          </div>
+
+          <!-- Size Slider -->
+          <div class="flex items-center gap-2.5 bg-lab-card border border-lab-border rounded-xl px-3 py-1.5 text-xs">
+            <span class="text-slate-400">Grid:</span>
+            <input id="tableSizeSlider" type="range" min="10" max="20" value="12" class="w-24 sm:w-28" />
+            <span id="tableSizeVal" class="font-mono font-bold text-sky-300">12×12</span>
+          </div>
+        </div>
+
+        <!-- Hover Equation Readout -->
+        <div id="tableReadout" class="font-mono text-xs sm:text-sm text-sky-300 bg-lab-card border border-sky-500/30 px-3.5 py-2 rounded-xl min-w-[240px] text-center">
+          Hover any cell to see exact equation
+        </div>
+      </div>
+
+      <div class="bg-lab-panel border border-lab-border rounded-2xl p-4 overflow-auto">
+        <div id="tableGridContainer" class="inline-block min-w-full"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: SUM PYRAMID (PASCAL)                                           -->
+    <!-- ===================================================================== -->
+    <section id="tab-pascal" class="tab-panel hidden flex flex-col gap-4">
+      <div class="bg-lab-panel border border-lab-border rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-3">
+          <!-- Modulus Slider -->
+          <div class="flex items-center gap-2.5 bg-lab-card border border-lab-border rounded-xl px-3 py-1.5 text-xs">
+            <span class="text-slate-300 font-medium">Modulus (M):</span>
+            <input id="pascalModSlider" type="range" min="2" max="10" value="10" class="w-24 sm:w-28" />
+            <span id="pascalModVal" class="font-mono font-bold text-sky-300 w-5 text-center">10</span>
+          </div>
+
+          <!-- Quick Buttons -->
+          <div class="flex items-center gap-1.5 text-xs">
+            <button data-pmod="5" class="pascal-quick px-2.5 py-1.5 rounded-lg bg-lab-card hover:bg-slate-800 border border-lab-border text-slate-300 hover:text-white transition-colors">
+              Prime mod 5
+            </button>
+            <button data-pmod="7" class="pascal-quick px-2.5 py-1.5 rounded-lg bg-lab-card hover:bg-slate-800 border border-lab-border text-slate-300 hover:text-white transition-colors">
+              Prime mod 7
+            </button>
+            <button data-pmod="10" class="pascal-quick px-2.5 py-1.5 rounded-lg bg-sky-500/20 border border-sky-500/30 text-sky-300 transition-colors">
+              mod 10
+            </button>
+          </div>
+
+          <!-- Rows Slider -->
+          <div class="flex items-center gap-2.5 bg-lab-card border border-lab-border rounded-xl px-3 py-1.5 text-xs">
+            <span class="text-slate-400">Rows:</span>
+            <input id="pascalRowsSlider" type="range" min="8" max="32" value="25" class="w-20 sm:w-24" />
+            <span id="pascalRowsVal" class="font-mono font-bold text-sky-300">25</span>
+          </div>
+
+          <button id="btnPascalReplay" class="px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs transition-colors">
+            Replay Build
+          </button>
+        </div>
+
+        <div id="pascalReadout" class="text-xs font-mono text-slate-300 bg-lab-card border border-lab-border px-3 py-1.5 rounded-xl">
+          Each bubble = (Left + Right) mod M
+        </div>
+      </div>
+
+      <div class="bg-lab-panel border border-lab-border rounded-2xl p-3 sm:p-4 relative">
+        <div class="w-full h-[520px] sm:h-[600px] relative">
+          <canvas id="pascalCanvas" class="w-full h-full block rounded-xl"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 4: AGENT ORBIT RING                                               -->
+    <!-- ===================================================================== -->
+    <section id="tab-orbits" class="tab-panel hidden flex flex-col gap-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Left Controls + Orbit List -->
+        <div class="lg:col-span-4 bg-lab-panel border border-lab-border rounded-2xl p-4 flex flex-col gap-4">
+          <div>
+            <span class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Equation Rule</span>
+            <div class="grid grid-cols-2 gap-1.5 bg-lab-card p-1 rounded-xl border border-lab-border text-xs">
+              <button id="btnOrbitLinear" class="py-1.5 px-2 rounded-lg font-mono font-semibold transition-colors bg-sky-500/20 text-sky-300 border border-sky-500/30">
+                (a·x + b) mod N
+              </button>
+              <button id="btnOrbitQuad" class="py-1.5 px-2 rounded-lg font-mono font-semibold transition-colors text-slate-400 hover:text-white">
+                (x² + b) mod N
+              </button>
+            </div>
+          </div>
+
+          <!-- Sliders -->
+          <div class="flex flex-col gap-3 bg-lab-card border border-lab-border rounded-xl p-3.5 text-xs">
+            <div id="orbitAControl" class="flex flex-col gap-1">
+              <div class="flex justify-between">
+                <span class="text-slate-300">Multiplier <span class="font-mono text-sky-300">a</span></span>
+                <span id="orbitAVal" class="font-mono font-bold text-sky-300">3</span>
+              </div>
+              <input id="orbitASlider" type="range" min="0" max="19" value="3" />
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <div class="flex justify-between">
+                <span class="text-slate-300">Shift <span class="font-mono text-sky-300">b</span></span>
+                <span id="orbitBVal" class="font-mono font-bold text-sky-300">0</span>
+              </div>
+              <input id="orbitBSlider" type="range" min="0" max="19" value="0" />
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <div class="flex justify-between">
+                <span class="text-slate-300">Ring Size <span class="font-mono text-sky-300">N</span></span>
+                <span id="orbitNVal" class="font-mono font-bold text-sky-300">10</span>
+              </div>
+              <input id="orbitNSlider" type="range" min="6" max="36" value="10" />
+            </div>
+          </div>
+
+          <!-- Detected Orbits & Traps Panel -->
+          <div class="flex-1 flex flex-col gap-2 overflow-auto max-h-[340px]">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Detected Orbits &amp; Traps</span>
+              <span id="orbitSummaryBadge" class="text-[10px] font-mono text-sky-300 bg-sky-500/10 px-2 py-0.5 rounded-full"></span>
+            </div>
+            <div id="orbitList" class="flex flex-col gap-2 text-xs"></div>
+          </div>
+        </div>
+
+        <!-- Right Canvas -->
+        <div class="lg:col-span-8 bg-lab-panel border border-lab-border rounded-2xl p-4 flex flex-col">
+          <div class="flex items-center justify-between pb-3 mb-2 border-b border-lab-border">
+            <div>
+              <h2 id="orbitFormulaTitle" class="text-sm font-mono font-bold text-white">f(x) = (3·x + 0) mod 10</h2>
+              <p class="text-xs text-slate-400">Glowing agents travel from each node x to f(x). Node color = x mod 10.</p>
+            </div>
+            <button id="btnOrbitPause" class="px-3 py-1.5 rounded-xl bg-lab-card hover:bg-slate-800 border border-lab-border text-xs font-medium text-slate-200">
+              Pause Agents
+            </button>
+          </div>
+          <div class="w-full h-[460px] sm:h-[520px] relative">
+            <canvas id="orbitCanvas" class="w-full h-full block rounded-xl"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      // 1. GLOBAL STATE & COLOR PALETTES
+      // =========================================================================
+      const PALETTES = {
+        wheel: {
+          name: 'Distinct Wheel',
+          colors: [
+            { bg: '#334155', text: '#f8fafc', glow: 'rgba(148,163,184,0.45)' }, // 0: Slate
+            { bg: '#ef4444', text: '#ffffff', glow: 'rgba(239,68,68,0.55)' },   // 1: Red
+            { bg: '#f97316', text: '#ffffff', glow: 'rgba(249,115,22,0.55)' },  // 2: Orange
+            { bg: '#eab308', text: '#0b101b', glow: 'rgba(234,179,8,0.55)' },   // 3: Yellow
+            { bg: '#22c55e', text: '#0b101b', glow: 'rgba(34,197,94,0.55)' },   // 4: Green
+            { bg: '#14b8a6', text: '#0b101b', glow: 'rgba(20,184,166,0.55)' },  // 5: Teal
+            { bg: '#0ea5e9', text: '#ffffff', glow: 'rgba(14,165,233,0.55)' },  // 6: Sky Blue
+            { bg: '#6366f1', text: '#ffffff', glow: 'rgba(99,102,241,0.55)' },  // 7: Indigo
+            { bg: '#a855f7', text: '#ffffff', glow: 'rgba(168,85,247,0.55)' },  // 8: Purple
+            { bg: '#ec4899', text: '#ffffff', glow: 'rgba(236,72,153,0.55)' },  // 9: Pink
+          ]
+        },
+        parity: {
+          name: 'Parity & Complement',
+          colors: [
+            { bg: '#1e293b', text: '#94a3b8', glow: 'rgba(100,116,139,0.4)' },  // 0: Muted Dark Gray
+            { bg: '#dc2626', text: '#ffffff', glow: 'rgba(220,38,38,0.55)' },   // 1: Odd Warm Red
+            { bg: '#0284c7', text: '#ffffff', glow: 'rgba(2,132,199,0.55)' },   // 2: Even Cool Blue
+            { bg: '#ea580c', text: '#ffffff', glow: 'rgba(234,88,12,0.55)' },   // 3: Odd Warm Orange
+            { bg: '#0d9488', text: '#ffffff', glow: 'rgba(13,148,136,0.55)' },  // 4: Even Cool Teal
+            { bg: '#fef08a', text: '#0b101b', glow: 'rgba(254,240,138,0.75)' }, // 5: Bright White-Gold
+            { bg: '#16a34a', text: '#ffffff', glow: 'rgba(22,163,74,0.55)' },   // 6: Even Cool Green
+            { bg: '#f59e0b', text: '#0b101b', glow: 'rgba(245,158,11,0.55)' },  // 7: Odd Warm Amber
+            { bg: '#38bdf8', text: '#0b101b', glow: 'rgba(56,189,248,0.55)' },  // 8: Even Cool Sky
+            { bg: '#f43f5e', text: '#ffffff', glow: 'rgba(244,63,94,0.55)' },   // 9: Odd Warm Rose
+          ]
+        }
+      };
+
+      const state = {
+        activeTab: 'sequence',
+        palette: 'wheel',
+        hideDigits: false,
+        filterDigit: null, // null or 0..9
+
+        // Tab 1: Sequence
+        seqPreset: 'pow3',
+        seqMode: 'mod10', // 'full' | 'mod10'
+        wrapWidth: 4,
+        seqPlaying: true,
+        seqSpeed: 6,
+        seqShownCount: 0,
+        seqMaxCount: 120,
+        seqData: [], // array of { index, valueStr, lastDigit }
+        seqTimer: null,
+        detectedPeriod: null,
+
+        // Tab 2: Tables
+        tableOp: 'mul', // 'add' | 'mul'
+        tableMode: 'mod10', // 'mod10' | 'digroot'
+        tableSize: 12,
+
+        // Tab 3: Pascal
+        pascalMod: 10,
+        pascalRows: 25,
+        pascalCurrentRow: 0,
+        pascalGrid: [],
+        pascalAnimId: null,
+        pascalLastTick: 0,
+        pascalHover: null,
+
+        // Tab 4: Orbits
+        orbitType: 'linear', // 'linear' | 'quad'
+        orbitA: 3,
+        orbitB: 0,
+        orbitN: 10,
+        orbitPaused: false,
+        orbitProgress: 0,
+        orbitAnimId: null,
+      };
+
+      function getDigitStyle(d) {
+        const idx = ((d % 10) + 10) % 10;
+        return PALETTES[state.palette].colors[idx];
+      }
+
+      // =========================================================================
+      // 2. PERSISTENT LEGEND & GLOBAL CONTROLS
+      // =========================================================================
+      const legendContainer = document.getElementById('legendContainer');
+      const btnClearFilter = document.getElementById('btnClearFilter');
+      const btnPaletteWheel = document.getElementById('btnPaletteWheel');
+      const btnPaletteParity = document.getElementById('btnPaletteParity');
+      const btnHideDigits = document.getElementById('btnHideDigits');
+      const hideDigitsDot = document.getElementById('hideDigitsDot');
+
+      function renderLegend() {
+        legendContainer.innerHTML = '';
+        for (let d = 0; d <= 9; d++) {
+          const st = getDigitStyle(d);
+          const btn = document.createElement('button');
+          const isSelected = state.filterDigit === d;
+          const isDimmed = state.filterDigit !== null && !isSelected;
+          btn.className = `digit-bubble w-8 h-8 text-xs cursor-pointer border ${isDimmed ? 'dimmed' : ''} ${isSelected ? 'highlighted ring-2 ring-white' : 'border-white/15'}`;
+          btn.style.backgroundColor = st.bg;
+          btn.style.color = st.text;
+          btn.style.boxShadow = isSelected ? `0 0 16px ${st.glow}` : `0 0 8px ${st.glow}`;
+          btn.textContent = state.hideDigits ? '' : String(d);
+          btn.title = `Click to isolate digit ${d}`;
+          btn.addEventListener('click', () => {
+            state.filterDigit = state.filterDigit === d ? null : d;
+            btnClearFilter.classList.toggle('hidden', state.filterDigit === null);
+            refreshAllViews();
+          });
+          legendContainer.appendChild(btn);
+        }
+      }
+
+      btnClearFilter.addEventListener('click', () => {
+        state.filterDigit = null;
+        btnClearFilter.classList.add('hidden');
+        refreshAllViews();
+      });
+
+      function setPalette(p) {
+        state.palette = p;
+        const activeCls = 'px-2.5 py-1.5 rounded-lg font-medium transition-colors bg-sky-500/20 text-sky-300 border border-sky-500/30';
+        const idleCls = 'px-2.5 py-1.5 rounded-lg font-medium transition-colors text-slate-400 hover:text-white border border-transparent';
+        btnPaletteWheel.className = p === 'wheel' ? activeCls : idleCls;
+        btnPaletteParity.className = p === 'parity' ? activeCls : idleCls;
+        refreshAllViews();
+      }
+
+      btnPaletteWheel.addEventListener('click', () => setPalette('wheel'));
+      btnPaletteParity.addEventListener('click', () => setPalette('parity'));
+
+      btnHideDigits.addEventListener('click', () => {
+        state.hideDigits = !state.hideDigits;
+        if (state.hideDigits) {
+          btnHideDigits.classList.add('border-amber-400', 'bg-amber-500/15', 'text-amber-200');
+          hideDigitsDot.classList.remove('bg-slate-500');
+          hideDigitsDot.classList.add('bg-amber-400', 'shadow-[0_0_8px_#fbbf24]');
+        } else {
+          btnHideDigits.classList.remove('border-amber-400', 'bg-amber-500/15', 'text-amber-200');
+          hideDigitsDot.classList.add('bg-slate-500');
+          hideDigitsDot.classList.remove('bg-amber-400', 'shadow-[0_0_8px_#fbbf24]');
+        }
+        refreshAllViews();
+      });
+
+      // =========================================================================
+      // 3. TAB SWITCHING
+      // =========================================================================
+      const tabBtns = document.querySelectorAll('.tab-btn');
+      const tabPanels = document.querySelectorAll('.tab-panel');
+
+      function switchTab(tabName) {
+        state.activeTab = tabName;
+        tabBtns.forEach(btn => {
+          const isAct = btn.dataset.tab === tabName;
+          btn.className = isAct
+            ? 'tab-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all text-left flex items-center justify-between bg-sky-500/15 text-sky-300 border border-sky-500/30 shadow-sm'
+            : 'tab-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all text-left flex items-center justify-between text-slate-400 hover:text-slate-200 border border-transparent';
+        });
+        tabPanels.forEach(panel => {
+          panel.classList.toggle('hidden', panel.id !== `tab-${tabName}`);
+        });
+
+        if (tabName === 'tables') renderMathTable();
+        if (tabName === 'pascal') {
+          resizeCanvas(pascalCanvas);
+          drawPascal();
+        }
+        if (tabName === 'orbits') {
+          resizeCanvas(orbitCanvas);
+          updateOrbitAnalysis();
+        }
+      }
+
+      tabBtns.forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+
+      function refreshAllViews() {
+        renderLegend();
+        renderSequenceOutput();
+        if (state.activeTab === 'tables') renderMathTable();
+        if (state.activeTab === 'pascal') drawPascal();
+        if (state.activeTab === 'orbits') updateOrbitAnalysis();
+      }
+
+      // =========================================================================
+      // 4. TAB 1: SEQUENCE & WRAP GRID (100% EXACT BIGINT ARITHMETIC)
+      // =========================================================================
+      const seqPresetEl = document.getElementById('seqPreset');
+      const customRuleBox = document.getElementById('customRuleBox');
+      const customStartEl = document.getElementById('customStart');
+      const customAEl = document.getElementById('customA');
+      const customBEl = document.getElementById('customB');
+      const btnSeqFull = document.getElementById('btnSeqFull');
+      const btnSeqMod10 = document.getElementById('btnSeqMod10');
+      const wrapWidthControl = document.getElementById('wrapWidthControl');
+      const wrapWidthSlider = document.getElementById('wrapWidthSlider');
+      const wrapWidthVal = document.getElementById('wrapWidthVal');
+      const btnSeqPlay = document.getElementById('btnSeqPlay');
+      const btnSeqStep = document.getElementById('btnSeqStep');
+      const btnSeqShowAll = document.getElementById('btnSeqShowAll');
+      const btnSeqReset = document.getElementById('btnSeqReset');
+      const seqSpeedSlider = document.getElementById('seqSpeedSlider');
+      const seqCountLabel = document.getElementById('seqCountLabel');
+      const patternBadge = document.getElementById('patternBadge');
+      const patternText = document.getElementById('patternText');
+      const btnSnapWrap = document.getElementById('btnSnapWrap');
+      const seqStageTitle = document.getElementById('seqStageTitle');
+      const seqStageSub = document.getElementById('seqStageSub');
+      const seqHoverReadout = document.getElementById('seqHoverReadout');
+      const seqOutput = document.getElementById('seqOutput');
+
+      function buildSequenceData() {
+        const count = state.seqMode === 'full' ? 32 : 120;
+        state.seqMaxCount = count;
+        const arr = [];
+        const p = state.seqPreset;
+
+        if (p === 'pow2' || p === 'pow3' || p === 'pow7') {
+          const base = p === 'pow2' ? 2n : p === 'pow3' ? 3n : 7n;
+          let v = 1n;
+          for (let i = 0; i < count; i++) {
+            const s = v.toString();
+            arr.push({ index: i, label: `${base}^${i}`, valueStr: s, lastDigit: Number(v % 10n) });
+            v *= base;
+          }
+        } else if (p === 'fib') {
+          let a = 0n, b = 1n;
+          for (let i = 0; i < count; i++) {
+            const s = a.toString();
+            arr.push({ index: i, label: `F(${i})`, valueStr: s, lastDigit: Number(a % 10n) });
+            const next = a + b;
+            a = b;
+            b = next;
+          }
+        } else if (p === 'squares') {
+          for (let i = 1; i <= count; i++) {
+            const bi = BigInt(i);
+            const v = bi * bi;
+            arr.push({ index: i, label: `${i}²`, valueStr: v.toString(), lastDigit: Number(v % 10n) });
+          }
+        } else if (p === 'mult7' || p === 'mult9') {
+          const m = p === 'mult7' ? 7n : 9n;
+          for (let i = 1; i <= count; i++) {
+            const v = m * BigInt(i);
+            arr.push({ index: i, label: `${m}×${i}`, valueStr: v.toString(), lastDigit: Number(v % 10n) });
+          }
+        } else {
+          const x0 = BigInt(parseInt(customStartEl.value || '1', 10));
+          const a = BigInt(parseInt(customAEl.value || '3', 10));
+          const b = BigInt(parseInt(customBEl.value || '1', 10));
+          let v = x0;
+          for (let i = 0; i < count; i++) {
+            const absV = v < 0n ? -v : v;
+            arr.push({ index: i, label: `x_${i}`, valueStr: v.toString(), lastDigit: Number(absV % 10n) });
+            v = a * v + b;
+          }
+        }
+
+        state.seqData = arr;
+        analyzeSequencePattern();
+      }
+
+      function detectCycle(digits) {
+        // Detect repeating period in the tail of the last-digit stream
+        const n = digits.length;
+        const tailStart = Math.min(10, Math.floor(n / 4));
+        for (let period = 1; period <= Math.min(60, Math.floor((n - tailStart) / 2)); period++) {
+          let ok = true;
+          for (let i = tailStart; i < n - period; i++) {
+            if (digits[i] !== digits[i + period]) {
+              ok = false;
+              break;
+            }
+          }
+          if (ok) return period;
+        }
+        return null;
+      }
+
+      function analyzeSequencePattern() {
+        const digits = state.seqData.map(x => x.lastDigit);
+        const period = detectCycle(digits);
+        state.detectedPeriod = period;
+
+        const presetDescriptions = {
+          pow2: 'Powers of 2 cycle through 4 even colors in the units digit (2 → 4 → 8 → 6) after 2⁰=1. Notice zero odd colors ever appear again.',
+          pow3: 'Powers of 3 lock into a 4-color odd loop (1 → 3 → 9 → 7). Set Wrap Width = 4 to turn the grid into 4 solid vertical color pillars.',
+          pow7: 'Powers of 7 mirror 3ⁿ in reverse order (1 → 7 → 9 → 3), creating a crisp 4-column stripe pattern.',
+          fib: 'The Fibonacci last digits repeat every 60 steps (Pisano period π(10) = 60). Try Wrap Width = 15 or 30 to watch symmetric bands align.',
+          squares: 'Perfect squares repeat their units digit every 10 steps (1,4,9,6,5,6,9,4,1,0)—a palindrome! Digits 2, 3, 7, and 8 never appear.',
+          mult7: 'Multiples of 7 visit all 10 colors in a 10-step loop because gcd(7, 10) = 1. Wrap Width = 10 locks every column to one color.',
+          mult9: 'Multiples of 9 descend smoothly through every color (9 → 8 → 7 → 6 → 5 → 4 → 3 → 2 → 1 → 0), creating diagonal rainbows at any width ≠ 10.',
+        };
+
+        if (period) {
+          patternBadge.textContent = `Cycle: ${period}`;
+        } else {
+          patternBadge.textContent = 'Long / Non-Periodic';
+        }
+
+        if (presetDescriptions[state.seqPreset]) {
+          patternText.textContent = presetDescriptions[state.seqPreset];
+        } else {
+          patternText.textContent = period
+            ? `Your custom rule's last digit locks into a repeating ${period}-step color cycle.`
+            : `No short cycle detected in the first ${digits.length} terms.`;
+        }
+
+        const canSnap = state.seqMode === 'mod10' && period && period >= 2 && period <= 30 && state.wrapWidth !== period;
+        btnSnapWrap.classList.toggle('hidden', !canSnap);
+        if (canSnap) {
+          btnSnapWrap.textContent = `Snap Wrap Width to ${period} (Lock Vertical Stripes)`;
+        }
+      }
+
+      btnSnapWrap.addEventListener('click', () => {
+        if (state.detectedPeriod && state.detectedPeriod >= 2 && state.detectedPeriod <= 30) {
+          state.wrapWidth = state.detectedPeriod;
+          wrapWidthSlider.value = String(state.wrapWidth);
+          wrapWidthVal.textContent = String(state.wrapWidth);
+          btnSnapWrap.classList.add('hidden');
+          renderSequenceOutput();
+        }
+      });
+
+      function renderSequenceOutput() {
+        const shown = state.seqData.slice(0, state.seqShownCount);
+        seqCountLabel.textContent = `${state.seqShownCount} / ${state.seqMaxCount}`;
+
+        const presetName = seqPresetEl.options[seqPresetEl.selectedIndex].text;
+        seqStageTitle.textContent = `${presetName} — ${state.seqMode === 'mod10' ? 'Last Digit Wrap Grid' : 'Full Multi-Digit Rows'}`;
+        seqStageSub.textContent = state.seqMode === 'mod10'
+          ? `Wrapping ${state.wrapWidth} bubbles per row. Match Wrap Width to the cycle length to align vertical color stripes.`
+          : 'Every digit of each exact number is rendered as a colored bubble.';
+
+        seqOutput.innerHTML = '';
+
+        if (state.seqMode === 'mod10') {
+          const grid = document.createElement('div');
+          grid.className = 'inline-grid gap-1.5 sm:gap-2';
+          grid.style.gridTemplateColumns = `repeat(${state.wrapWidth}, minmax(0, 1fr))`;
+
+          shown.forEach(item => {
+            const d = item.lastDigit;
+            const st = getDigitStyle(d);
+            const isDim = state.filterDigit !== null && state.filterDigit !== d;
+            const el = document.createElement('div');
+            el.className = `digit-bubble w-7 h-7 sm:w-8 sm:h-8 text-xs border border-white/15 cursor-pointer ${isDim ? 'dimmed' : ''}`;
+            el.style.backgroundColor = st.bg;
+            el.style.color = st.text;
+            el.style.boxShadow = `0 0 8px ${st.glow}`;
+            el.textContent = state.hideDigits ? '' : String(d);
+            el.addEventListener('mouseenter', () => {
+              const shortVal = item.valueStr.length > 18 ? item.valueStr.slice(0, 10) + '…' + item.valueStr.slice(-6) : item.valueStr;
+              seqHoverReadout.textContent = `${item.label} = ${shortVal} (mod 10 → ${d})`;
+            });
+            grid.appendChild(el);
+          });
+          seqOutput.appendChild(grid);
+        } else {
+          const list = document.createElement('div');
+          list.className = 'flex flex-col gap-2';
+          shown.forEach(item => {
+            const row = document.createElement('div');
+            row.className = 'flex items-center gap-2.5 flex-wrap';
+
+            const lbl = document.createElement('span');
+            lbl.className = 'font-mono text-[11px] text-slate-400 w-14 text-right shrink-0';
+            lbl.textContent = item.label;
+            row.appendChild(lbl);
+
+            const bubbles = document.createElement('div');
+            bubbles.className = 'flex items-center gap-1 flex-wrap';
+            for (const ch of item.valueStr) {
+              if (ch === '-') {
+                const minus = document.createElement('span');
+                minus.className = 'font-mono text-slate-400 font-bold px-0.5';
+                minus.textContent = '−';
+                bubbles.appendChild(minus);
+                continue;
+              }
+              const d = Number(ch);
+              const st = getDigitStyle(d);
+              const isDim = state.filterDigit !== null && state.filterDigit !== d;
+              const b = document.createElement('span');
+              b.className = `digit-bubble w-6 h-6 text-[11px] border border-white/15 ${isDim ? 'dimmed' : ''}`;
+              b.style.backgroundColor = st.bg;
+              b.style.color = st.text;
+              b.style.boxShadow = `0 0 6px ${st.glow}`;
+              b.textContent = state.hideDigits ? '' : ch;
+              bubbles.appendChild(b);
+            }
+            row.appendChild(bubbles);
+            row.addEventListener('mouseenter', () => {
+              seqHoverReadout.textContent = `${item.label} = ${item.valueStr}`;
+            });
+            list.appendChild(row);
+          });
+          seqOutput.appendChild(list);
+        }
+      }
+
+      function startSeqTimer() {
+        stopSeqTimer();
+        if (!state.seqPlaying) return;
+        const delayMs = Math.max(25, 340 - state.seqSpeed * 30);
+        state.seqTimer = setInterval(() => {
+          if (state.seqShownCount < state.seqMaxCount) {
+            state.seqShownCount++;
+            renderSequenceOutput();
+          } else {
+            state.seqPlaying = false;
+            btnSeqPlay.textContent = 'Play';
+            stopSeqTimer();
+          }
+        }, delayMs);
+      }
+
+      function stopSeqTimer() {
+        if (state.seqTimer) {
+          clearInterval(state.seqTimer);
+          state.seqTimer = null;
+        }
+      }
+
+      function resetSequence(autoPlay = true) {
+        buildSequenceData();
+        state.seqShownCount = 0;
+        state.seqPlaying = autoPlay;
+        btnSeqPlay.textContent = autoPlay ? 'Pause' : 'Play';
+        renderSequenceOutput();
+        if (autoPlay) startSeqTimer();
+      }
+
+      seqPresetEl.addEventListener('change', () => {
+        state.seqPreset = seqPresetEl.value;
+        customRuleBox.classList.toggle('hidden', state.seqPreset !== 'custom');
+        resetSequence(true);
+      });
+      [customStartEl, customAEl, customBEl].forEach(el => {
+        el.addEventListener('change', () => resetSequence(true));
+      });
+
+      function setSeqMode(mode) {
+        state.seqMode = mode;
+        const act = 'py-1.5 px-2 rounded-lg font-medium transition-colors bg-sky-500/20 text-sky-300 border border-sky-500/30';
+        const idl = 'py-1.5 px-2 rounded-lg font-medium transition-colors text-slate-400 hover:text-white';
+        btnSeqFull.className = mode === 'full' ? act : idl;
+        btnSeqMod10.className = mode === 'mod10' ? act : idl;
+        wrapWidthControl.classList.toggle('hidden', mode !== 'mod10');
+        resetSequence(true);
+      }
+      btnSeqFull.addEventListener('click', () => setSeqMode('full'));
+      btnSeqMod10.addEventListener('click', () => setSeqMode('mod10'));
+
+      wrapWidthSlider.addEventListener('input', () => {
+        state.wrapWidth = Number(wrapWidthSlider.value);
+        wrapWidthVal.textContent = String(state.wrapWidth);
+        analyzeSequencePattern();
+        renderSequenceOutput();
+      });
+
+      btnSeqPlay.addEventListener('click', () => {
+        if (state.seqShownCount >= state.seqMaxCount) {
+          state.seqShownCount = 0;
+        }
+        state.seqPlaying = !state.seqPlaying;
+        btnSeqPlay.textContent = state.seqPlaying ? 'Pause' : 'Play';
+        if (state.seqPlaying) startSeqTimer();
+        else stopSeqTimer();
+      });
+
+      btnSeqStep.addEventListener('click', () => {
+        state.seqPlaying = false;
+        btnSeqPlay.textContent = 'Play';
+        stopSeqTimer();
+        if (state.seqShownCount < state.seqMaxCount) {
+          state.seqShownCount++;
+          renderSequenceOutput();
+        }
+      });
+
+      btnSeqShowAll.addEventListener('click', () => {
+        state.seqPlaying = false;
+        btnSeqPlay.textContent = 'Play';
+        stopSeqTimer();
+        state.seqShownCount = state.seqMaxCount;
+        renderSequenceOutput();
+      });
+
+      btnSeqReset.addEventListener('click', () => resetSequence(true));
+
+      seqSpeedSlider.addEventListener('input', () => {
+        state.seqSpeed = Number(seqSpeedSlider.value);
+        if (state.seqPlaying) startSeqTimer();
+      });
+
+      // =========================================================================
+      // 5. TAB 2: MATH TABLES (+ / ×)
+      // =========================================================================
+      const btnTableAdd = document.getElementById('btnTableAdd');
+      const btnTableMul = document.getElementById('btnTableMul');
+      const btnTableMod10 = document.getElementById('btnTableMod10');
+      const btnTableDigRoot = document.getElementById('btnTableDigRoot');
+      const tableSizeSlider = document.getElementById('tableSizeSlider');
+      const tableSizeVal = document.getElementById('tableSizeVal');
+      const tableReadout = document.getElementById('tableReadout');
+      const tableGridContainer = document.getElementById('tableGridContainer');
+
+      function digitalRoot(n) {
+        if (n === 0) return 0;
+        return 1 + ((n - 1) % 9);
+      }
+
+      function renderMathTable() {
+        const size = state.tableSize;
+        const opSym = state.tableOp === 'mul' ? '×' : '+';
+        const cellSize = size > 15 ? 'w-7 h-7 text-[11px]' : 'w-8 h-8 sm:w-9 sm:h-9 text-xs';
+
+        const table = document.createElement('table');
+        table.className = 'border-separate border-spacing-1 mx-auto';
+
+        // Header row
+        const thead = document.createElement('thead');
+        const hr = document.createElement('tr');
+        const corner = document.createElement('th');
+        corner.className = 'font-mono text-xs text-sky-400 p-1';
+        corner.textContent = opSym;
+        hr.appendChild(corner);
+
+        for (let c = 1; c <= size; c++) {
+          const th = document.createElement('th');
+          th.className = 'font-mono text-[11px] text-slate-400 font-semibold p-1 transition-colors';
+          th.dataset.colHeader = String(c);
+          th.textContent = String(c);
+          hr.appendChild(th);
+        }
+        thead.appendChild(hr);
+        table.appendChild(thead);
+
+        // Body rows
+        const tbody = document.createElement('tbody');
+        for (let r = 1; r <= size; r++) {
+          const tr = document.createElement('tr');
+          const rh = document.createElement('th');
+          rh.className = 'font-mono text-[11px] text-slate-400 font-semibold pr-2 transition-colors';
+          rh.dataset.rowHeader = String(r);
+          rh.textContent = String(r);
+          tr.appendChild(rh);
+
+          for (let c = 1; c <= size; c++) {
+            const raw = state.tableOp === 'mul' ? r * c : r + c;
+            const d = state.tableMode === 'mod10' ? raw % 10 : digitalRoot(raw);
+            const st = getDigitStyle(d);
+            const isDim = state.filterDigit !== null && state.filterDigit !== d;
+
+            const td = document.createElement('td');
+            td.className = 'p-0 text-center';
+
+            const bubble = document.createElement('div');
+            bubble.className = `digit-bubble ${cellSize} border border-white/10 cursor-pointer ${isDim ? 'dimmed' : ''}`;
+            bubble.style.backgroundColor = st.bg;
+            bubble.style.color = st.text;
+            bubble.style.boxShadow = isDim ? 'none' : `0 0 8px ${st.glow}`;
+            bubble.textContent = state.hideDigits ? '' : String(d);
+
+            bubble.addEventListener('mouseenter', () => {
+              const modeLabel = state.tableMode === 'mod10' ? 'last digit' : 'digital root';
+              tableReadout.textContent = `${r} ${opSym} ${c} = ${raw}  →  ${modeLabel} ${d}`;
+              table.querySelectorAll('th').forEach(el => el.classList.remove('text-sky-300', 'scale-110'));
+              const ch = table.querySelector(`th[data-col-header="${c}"]`);
+              const rhEl = table.querySelector(`th[data-row-header="${r}"]`);
+              if (ch) ch.classList.add('text-sky-300');
+              if (rhEl) rhEl.classList.add('text-sky-300');
+            });
+
+            td.appendChild(bubble);
+            tr.appendChild(td);
+          }
+          tbody.appendChild(tr);
+        }
+        table.appendChild(tbody);
+        tableGridContainer.innerHTML = '';
+        tableGridContainer.appendChild(table);
+      }
+
+      function setTableOp(op) {
+        state.tableOp = op;
+        const act = 'px-3 py-1.5 rounded-lg font-semibold transition-colors bg-sky-500/20 text-sky-300 border border-sky-500/30';
+        const idl = 'px-3 py-1.5 rounded-lg font-semibold transition-colors text-slate-400 hover:text-white';
+        btnTableAdd.className = op === 'add' ? act : idl;
+        btnTableMul.className = op === 'mul' ? act : idl;
+        renderMathTable();
+      }
+      btnTableAdd.addEventListener('click', () => setTableOp('add'));
+      btnTableMul.addEventListener('click', () => setTableOp('mul'));
+
+      function setTableMode(mode) {
+        state.tableMode = mode;
+        const act = 'px-3 py-1.5 rounded-lg font-semibold transition-colors bg-sky-500/20 text-sky-300 border border-sky-500/30';
+        const idl = 'px-3 py-1.5 rounded-lg font-semibold transition-colors text-slate-400 hover:text-white';
+        btnTableMod10.className = mode === 'mod10' ? act : idl;
+        btnTableDigRoot.className = mode === 'digroot' ? act : idl;
+        renderMathTable();
+      }
+      btnTableMod10.addEventListener('click', () => setTableMode('mod10'));
+      btnTableDigRoot.addEventListener('click', () => setTableMode('digroot'));
+
+      tableSizeSlider.addEventListener('input', () => {
+        state.tableSize = Number(tableSizeSlider.value);
+        tableSizeVal.textContent = `${state.tableSize}×${state.tableSize}`;
+        renderMathTable();
+      });
+
+      // =========================================================================
+      // 6. TAB 3: SUM PYRAMID (PASCAL) ON HIGH-DPI CANVAS
+      // =========================================================================
+      const pascalCanvas = document.getElementById('pascalCanvas');
+      const pascalCtx = pascalCanvas.getContext('2d');
+      const pascalModSlider = document.getElementById('pascalModSlider');
+      const pascalModVal = document.getElementById('pascalModVal');
+      const pascalRowsSlider = document.getElementById('pascalRowsSlider');
+      const pascalRowsVal = document.getElementById('pascalRowsVal');
+      const btnPascalReplay = document.getElementById('btnPascalReplay');
+      const pascalReadout = document.getElementById('pascalReadout');
+      const pascalQuickBtns = document.querySelectorAll('.pascal-quick');
+
+      function resizeCanvas(canvas) {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function computePascalGrid() {
+        const rows = state.pascalRows;
+        const M = state.pascalMod;
+        const grid = [];
+        for (let r = 0; r < rows; r++) {
+          const row = new Array(r + 1);
+          row[0] = 1 % M;
+          row[r] = 1 % M;
+          for (let c = 1; c < r; c++) {
+            row[c] = (grid[r - 1][c - 1] + grid[r - 1][c]) % M;
+          }
+          grid.push(row);
+        }
+        state.pascalGrid = grid;
+      }
+
+      function drawPascal() {
+        const rect = pascalCanvas.parentElement.getBoundingClientRect();
+        const W = rect.width;
+        const H = rect.height;
+        if (W <= 0 || H <= 0) return;
+
+        pascalCtx.clearRect(0, 0, W, H);
+        const totalRows = state.pascalRows;
+        const visibleRows = Math.min(state.pascalCurrentRow, totalRows);
+        const padX = 20;
+        const padY = 20;
+        const availW = W - padX * 2;
+        const availH = H - padY * 2;
+
+        const stepX = availW / totalRows;
+        const stepY = availH / totalRows;
+        const radius = Math.max(3.5, Math.min(stepX, stepY) * 0.42);
+
+        for (let r = 0; r < visibleRows; r++) {
+          const row = state.pascalGrid[r];
+          const rowWidth = r * stepX;
+          const startX = W / 2 - rowWidth / 2;
+          const y = padY + (r + 0.5) * stepY;
+
+          for (let c = 0; c <= r; c++) {
+            const val = row[c];
+            const x = startX + c * stepX;
+            const st = getDigitStyle(val);
+            const isDim = state.filterDigit !== null && state.filterDigit !== val;
+
+            pascalCtx.save();
+            pascalCtx.globalAlpha = isDim ? 0.14 : 1;
+            pascalCtx.beginPath();
+            pascalCtx.arc(x, y, radius, 0, Math.PI * 2);
+            pascalCtx.fillStyle = st.bg;
+            if (!isDim && radius >= 5) {
+              pascalCtx.shadowColor = st.glow;
+              pascalCtx.shadowBlur = 8;
+            }
+            pascalCtx.fill();
+
+            if (!state.hideDigits && radius >= 7.5) {
+              pascalCtx.shadowBlur = 0;
+              pascalCtx.fillStyle = st.text;
+              pascalCtx.font = `700 ${Math.floor(radius * 1.15)}px "JetBrains Mono", monospace`;
+              pascalCtx.textAlign = 'center';
+              pascalCtx.textBaseline = 'middle';
+              pascalCtx.fillText(String(val), x, y + 0.5);
+            }
+            pascalCtx.restore();
+          }
+        }
+      }
+
+      function replayPascal() {
+        computePascalGrid();
+        state.pascalCurrentRow = 1;
+        state.pascalLastTick = performance.now();
+        if (state.pascalAnimId) cancelAnimationFrame(state.pascalAnimId);
+
+        function tick(now) {
+          if (state.pascalCurrentRow < state.pascalRows) {
+            if (now - state.pascalLastTick > 45) {
+              state.pascalCurrentRow++;
+              state.pascalLastTick = now;
+              if (state.activeTab === 'pascal') drawPascal();
+            }
+            state.pascalAnimId = requestAnimationFrame(tick);
+          } else {
+            if (state.activeTab === 'pascal') drawPascal();
+          }
+        }
+        state.pascalAnimId = requestAnimationFrame(tick);
+      }
+
+      function setPascalMod(m) {
+        state.pascalMod = m;
+        pascalModSlider.value = String(m);
+        pascalModVal.textContent = String(m);
+        pascalQuickBtns.forEach(btn => {
+          const isAct = Number(btn.dataset.pmod) === m;
+          btn.className = isAct
+            ? 'pascal-quick px-2.5 py-1.5 rounded-lg bg-sky-500/20 border border-sky-500/30 text-sky-300 transition-colors'
+            : 'pascal-quick px-2.5 py-1.5 rounded-lg bg-lab-card hover:bg-slate-800 border border-lab-border text-slate-300 hover:text-white transition-colors';
+        });
+        pascalReadout.textContent = `Each bubble = (Left + Right) mod ${m}`;
+        replayPascal();
+      }
+
+      pascalModSlider.addEventListener('input', () => setPascalMod(Number(pascalModSlider.value)));
+      pascalQuickBtns.forEach(btn => btn.addEventListener('click', () => setPascalMod(Number(btn.dataset.pmod))));
+      pascalRowsSlider.addEventListener('input', () => {
+        state.pascalRows = Number(pascalRowsSlider.value);
+        pascalRowsVal.textContent = String(state.pascalRows);
+        replayPascal();
+      });
+      btnPascalReplay.addEventListener('click', replayPascal);
+
+      // =========================================================================
+      // 7. TAB 4: AGENT ORBIT RING (EXACT FUNCTIONAL GRAPH & ANIMATED AGENTS)
+      // =========================================================================
+      const orbitCanvas = document.getElementById('orbitCanvas');
+      const orbitCtx = orbitCanvas.getContext('2d');
+      const btnOrbitLinear = document.getElementById('btnOrbitLinear');
+      const btnOrbitQuad = document.getElementById('btnOrbitQuad');
+      const orbitAControl = document.getElementById('orbitAControl');
+      const orbitASlider = document.getElementById('orbitASlider');
+      const orbitAVal = document.getElementById('orbitAVal');
+      const orbitBSlider = document.getElementById('orbitBSlider');
+      const orbitBVal = document.getElementById('orbitBVal');
+      const orbitNSlider = document.getElementById('orbitNSlider');
+      const orbitNVal = document.getElementById('orbitNVal');
+      const orbitFormulaTitle = document.getElementById('orbitFormulaTitle');
+      const orbitSummaryBadge = document.getElementById('orbitSummaryBadge');
+      const orbitList = document.getElementById('orbitList');
+      const btnOrbitPause = document.getElementById('btnOrbitPause');
+
+      function evalOrbit(x) {
+        const N = state.orbitN;
+        if (state.orbitType === 'linear') {
+          return (((state.orbitA * x + state.orbitB) % N) + N) % N;
+        }
+        return (((x * x + state.orbitB) % N) + N) % N;
+      }
+
+      function analyzeOrbits() {
+        const N = state.orbitN;
+        const visited = new Array(N).fill(0); // 0=unvisited, 1=visiting, 2=done
+        const fixedPoints = [];
+        const cycles = [];
+
+        for (let start = 0; start < N; start++) {
+          if (visited[start] !== 0) continue;
+          const path = [];
+          const posMap = new Map();
+          let curr = start;
+          while (visited[curr] === 0) {
+            visited[curr] = 1;
+            posMap.set(curr, path.length);
+            path.push(curr);
+            curr = evalOrbit(curr);
+          }
+          if (visited[curr] === 1) {
+            const cyc = path.slice(posMap.get(curr));
+            if (cyc.length === 1) fixedPoints.push(cyc[0]);
+            else cycles.push(cyc);
+          }
+          path.forEach(node => (visited[node] = 2));
+        }
+
+        return { fixedPoints, cycles };
+      }
+
+      function makeMiniBubbleHTML(num) {
+        const st = getDigitStyle(num % 10);
+        const txt = state.hideDigits ? '' : String(num);
+        return `<span class="digit-bubble w-6 h-6 text-[10px] border border-white/15" style="background:${st.bg};color:${st.text};box-shadow:0 0 6px ${st.glow}">${txt}</span>`;
+      }
+
+      function updateOrbitAnalysis() {
+        const N = state.orbitN;
+        orbitFormulaTitle.textContent = state.orbitType === 'linear'
+          ? `f(x) = (${state.orbitA}·x + ${state.orbitB}) mod ${N}`
+          : `f(x) = (x² + ${state.orbitB}) mod ${N}`;
+
+        const { fixedPoints, cycles } = analyzeOrbits();
+        orbitSummaryBadge.textContent = `${cycles.length} loop${cycles.length === 1 ? '' : 's'} · ${fixedPoints.length} trap${fixedPoints.length === 1 ? '' : 's'}`;
+
+        let html = '';
+        if (fixedPoints.length > 0) {
+          html += `<div class="p-2.5 rounded-xl bg-lab-card border border-lab-border">
+            <div class="text-[11px] font-semibold text-amber-300 mb-1.5">Fixed Points (Traps: x → x)</div>
+            <div class="flex flex-wrap gap-1.5">${fixedPoints.map(makeMiniBubbleHTML).join('')}</div>
+          </div>`;
+        }
+        cycles.forEach((cyc, idx) => {
+          html += `<div class="p-2.5 rounded-xl bg-lab-card border border-lab-border">
+            <div class="text-[11px] font-semibold text-sky-300 mb-1.5">Orbit #${idx + 1} (Length ${cyc.length})</div>
+            <div class="flex flex-wrap items-center gap-1">${cyc.map(makeMiniBubbleHTML).join('<span class="text-slate-500">→</span>')}<span class="text-slate-500">↺</span></div>
+          </div>`;
+        });
+        orbitList.innerHTML = html;
+      }
+
+      function drawOrbitFrame() {
+        const rect = orbitCanvas.parentElement.getBoundingClientRect();
+        const W = rect.width;
+        const H = rect.height;
+        if (W <= 0 || H <= 0) return;
+
+        orbitCtx.clearRect(0, 0, W, H);
+        const cx = W / 2;
+        const cy = H / 2;
+        const N = state.orbitN;
+        const ringR = Math.min(W, H) * 0.39;
+        const nodeR = N > 22 ? 12 : N > 14 ? 15 : 19;
+
+        // Precompute node coordinates (0 at top, clockwise)
+        const pts = [];
+        for (let i = 0; i < N; i++) {
+          const angle = -Math.PI / 2 + (i * 2 * Math.PI) / N;
+          pts.push({
+            x: cx + ringR * Math.cos(angle),
+            y: cy + ringR * Math.sin(angle),
+            angle,
+          });
+        }
+
+        // Subtle ring guide
+        orbitCtx.beginPath();
+        orbitCtx.arc(cx, cy, ringR, 0, Math.PI * 2);
+        orbitCtx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+        orbitCtx.lineWidth = 1.5;
+        orbitCtx.stroke();
+
+        // Draw directed curves & moving agents
+        const t = state.orbitProgress;
+        for (let i = 0; i < N; i++) {
+          const target = evalOrbit(i);
+          const p1 = pts[i];
+          const p2 = pts[target];
+          const st = getDigitStyle(i % 10);
+          const isDim = state.filterDigit !== null && state.filterDigit !== (i % 10);
+
+          orbitCtx.save();
+          orbitCtx.globalAlpha = isDim ? 0.1 : 0.72;
+          orbitCtx.strokeStyle = st.bg;
+          orbitCtx.lineWidth = isDim ? 1 : 2;
+
+          if (i === target) {
+            // Self-loop outside the node
+            const lx = cx + (ringR + nodeR * 1.45) * Math.cos(p1.angle);
+            const ly = cy + (ringR + nodeR * 1.45) * Math.sin(p1.angle);
+            orbitCtx.beginPath();
+            orbitCtx.arc(lx, ly, nodeR * 0.75, 0, Math.PI * 2);
+            orbitCtx.stroke();
+          } else {
+            // Quadratic Bezier curved slightly toward center
+            const mx = (p1.x + p2.x) / 2;
+            const my = (p1.y + p2.y) / 2;
+            const ctrlX = mx * 0.72 + cx * 0.28;
+            const ctrlY = my * 0.72 + cy * 0.28;
+
+            orbitCtx.beginPath();
+            orbitCtx.moveTo(p1.x, p1.y);
+            orbitCtx.quadraticCurveTo(ctrlX, ctrlY, p2.x, p2.y);
+            orbitCtx.stroke();
+
+            // Animated glowing agent dot traveling along Bezier
+            if (!isDim) {
+              const omt = 1 - t;
+              const ax = omt * omt * p1.x + 2 * omt * t * ctrlX + t * t * p2.x;
+              const ay = omt * omt * p1.y + 2 * omt * t * ctrlY + t * t * p2.y;
+              orbitCtx.beginPath();
+              orbitCtx.arc(ax, ay, 4.2, 0, Math.PI * 2);
+              orbitCtx.fillStyle = '#ffffff';
+              orbitCtx.shadowColor = st.bg;
+              orbitCtx.shadowBlur = 10;
+              orbitCtx.fill();
+            }
+          }
+          orbitCtx.restore();
+        }
+
+        // Draw nodes on top
+        for (let i = 0; i < N; i++) {
+          const p = pts[i];
+          const st = getDigitStyle(i % 10);
+          const isDim = state.filterDigit !== null && state.filterDigit !== (i % 10);
+
+          orbitCtx.save();
+          orbitCtx.globalAlpha = isDim ? 0.2 : 1;
+          orbitCtx.beginPath();
+          orbitCtx.arc(p.x, p.y, nodeR, 0, Math.PI * 2);
+          orbitCtx.fillStyle = st.bg;
+          orbitCtx.shadowColor = st.glow;
+          orbitCtx.shadowBlur = 12;
+          orbitCtx.fill();
+          orbitCtx.lineWidth = 1.5;
+          orbitCtx.strokeStyle = 'rgba(255,255,255,0.28)';
+          orbitCtx.stroke();
+
+          if (!state.hideDigits) {
+            orbitCtx.shadowBlur = 0;
+            orbitCtx.fillStyle = st.text;
+            orbitCtx.font = `700 ${Math.floor(nodeR * 0.78)}px "JetBrains Mono", monospace`;
+            orbitCtx.textAlign = 'center';
+            orbitCtx.textBaseline = 'middle';
+            orbitCtx.fillText(String(i), p.x, p.y + 0.5);
+          }
+          orbitCtx.restore();
+        }
+      }
+
+      function startOrbitLoop() {
+        function loop() {
+          if (state.activeTab === 'orbits') {
+            if (!state.orbitPaused) {
+              state.orbitProgress = (state.orbitProgress + 0.011) % 1;
+            }
+            drawOrbitFrame();
+          }
+          state.orbitAnimId = requestAnimationFrame(loop);
+        }
+        state.orbitAnimId = requestAnimationFrame(loop);
+      }
+
+      function setOrbitType(type) {
+        state.orbitType = type;
+        const act = 'py-1.5 px-2 rounded-lg font-mono font-semibold transition-colors bg-sky-500/20 text-sky-300 border border-sky-500/30';
+        const idl = 'py-1.5 px-2 rounded-lg font-mono font-semibold transition-colors text-slate-400 hover:text-white';
+        btnOrbitLinear.className = type === 'linear' ? act : idl;
+        btnOrbitQuad.className = type === 'quad' ? act : idl;
+        orbitAControl.classList.toggle('hidden', type !== 'linear');
+        updateOrbitAnalysis();
+      }
+      btnOrbitLinear.addEventListener('click', () => setOrbitType('linear'));
+      btnOrbitQuad.addEventListener('click', () => setOrbitType('quad'));
+
+      orbitASlider.addEventListener('input', () => {
+        state.orbitA = Number(orbitASlider.value);
+        orbitAVal.textContent = String(state.orbitA);
+        updateOrbitAnalysis();
+      });
+      orbitBSlider.addEventListener('input', () => {
+        state.orbitB = Number(orbitBSlider.value);
+        orbitBVal.textContent = String(state.orbitB);
+        updateOrbitAnalysis();
+      });
+      orbitNSlider.addEventListener('input', () => {
+        state.orbitN = Number(orbitNSlider.value);
+        orbitNVal.textContent = String(state.orbitN);
+        updateOrbitAnalysis();
+      });
+      btnOrbitPause.addEventListener('click', () => {
+        state.orbitPaused = !state.orbitPaused;
+        btnOrbitPause.textContent = state.orbitPaused ? 'Resume Agents' : 'Pause Agents';
+      });
+
+      // =========================================================================
+      // 8. INITIALIZATION & RESIZE HANDLING
+      // =========================================================================
+      window.addEventListener('resize', () => {
+        if (state.activeTab === 'pascal') {
+          resizeCanvas(pascalCanvas);
+          drawPascal();
+        }
+        if (state.activeTab === 'orbits') {
+          resizeCanvas(orbitCanvas);
+          drawOrbitFrame();
+        }
+      });
+
+      window.addEventListener('load', () => {
+        renderLegend();
+        resetSequence(true);
+        computePascalGrid();
+        state.pascalCurrentRow = state.pascalRows;
+        updateOrbitAnalysis();
+        startOrbitLoop();
+      });
+    })();
+  </script>
+</body>
+</html>
